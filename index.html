@@ -33,6 +33,12 @@
   input:focus, select:focus, textarea:focus { border-color: var(--acc); }
   label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
 
+  .ara { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .ara .t { font-weight: 600; font-size: 15px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .ara .t button { background: none; color: var(--acc); font-size: 14px; padding: 0; }
+  .ara .s3 { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
+  .ara select { padding: 11px 6px; font-size: 15px; }
+  .ara select.on { border-color: var(--acc); background: #fff7ed; color: #9a3412; }
   .chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: none; }
   .chip { flex: none; background: var(--card); border: 1px solid var(--line); color: var(--text);
     font-size: 14px; padding: 6px 12px; border-radius: 999px; }
@@ -113,6 +119,14 @@
     <button class="ghost" id="ayarBtn" aria-label="Ayarlar">⚙</button>
   </header>
 
+  <div class="ara">
+    <div class="t"><span>Ara</span><button id="araTemizle" hidden>Temizle ✕</button></div>
+    <div class="s3">
+      <select id="aMus" aria-label="Müşteri"></select>
+      <select id="aKal" aria-label="Kalınlık"></select>
+      <select id="aCins" aria-label="Cins"></select>
+    </div>
+  </div>
   <div class="chips" id="chips"></div>
   <div class="info" id="info"></div>
   <ul id="liste"></ul>
@@ -129,9 +143,12 @@
     <label class="btn2"><span id="fGalYazi">🖼 Galeriden seç</span><input type="file" id="fGal"></label>
     <button type="button" class="ghost" id="fFotoSil" hidden>Fotoğrafı kaldır</button>
   </div>
+  <label>Müşteri</label>
+  <input id="fMus" placeholder="Ör. Ahmet Usta" list="musList" autocomplete="off">
+  <datalist id="musList"></datalist>
   <label>Kalınlık (mm)</label>
   <div class="seg" id="fKal"></div>
-  <label>Malzeme</label>
+  <label>Cins</label>
   <div class="seg" id="fMal"></div>
   <div class="grid2">
     <div><label>Yüzey / renk</label><input id="fYuz" placeholder="Ham, Beyaz…" list="yuzList"></div>
@@ -166,7 +183,7 @@
   <button id="aYukleUyg" hidden>📲 Telefona yükle</button>
   <button id="aPaylas">🔗 Uygulamayı paylaş</button>
   <button id="aArsiv">🗂 Kullanılanları göster</button>
-  <div class="info" style="margin:6px 2px 0">Sürüm 9</div>
+  <div class="info" style="margin:6px 2px 0">Sürüm 10</div>
   <button id="aYedek">⬇ Yedek al (dosya indir)</button>
   <button id="aYukle">⬆ Yedekten geri yükle</button>
   <input type="file" id="aDosya" accept="application/json,.json" hidden>
@@ -205,7 +222,7 @@ const sil = (id) => new Promise((ok) => { const r = tx("readwrite").delete(id); 
 
 // ---------- Durum ----------
 let parcalar = [];
-let kalFiltre = "";      // üst çiplerden seçilen kalınlık
+const filtre = { mus: "", kal: "", cins: "" };   // Ara kutusu
 let arsivModu = false;   // kullanılanları göster
 let aktif = null;        // detayda açık parça
 let duzenlenen = null;   // formda düzenlenen parça
@@ -231,20 +248,30 @@ function ciz() {
   const stok = parcalar.filter((p) => p.durum !== "kullanildi");
   $("ozet").textContent = `${stok.reduce((s, p) => s + (p.adet || 1), 0)} parça`;
 
-  // Kalınlık çipleri (stokta olanlar)
-  const kals = [...new Set(stok.map((p) => p.kalinlik))].sort((a, b) => a - b);
-  $("chips").innerHTML = arsivModu
-    ? `<button class="chip on" data-arsiv>🗂 Kullanılanlar · kapat ✕</button>`
-    : [`<button class="chip ${kalFiltre === "" ? "on" : ""}" data-k="">Tümü</button>`,
-       ...kals.map((k) => `<button class="chip ${String(k) === kalFiltre ? "on" : ""}" data-k="${k}">${k} mm</button>`)].join("");
-
+  $("chips").innerHTML = arsivModu ? `<button class="chip on" data-arsiv>🗂 Kullanılanlar · kapat ✕</button>` : "";
 
   let list = arsivModu ? parcalar.filter((p) => p.durum === "kullanildi") : stok;
-  if (kalFiltre && !arsivModu) list = list.filter((p) => String(p.kalinlik) === kalFiltre);
+  // Ara kutusundaki seçenekler: listedeki parçalarda olanlar
+  const secenek = (id, bos, degerler, yazi = (v) => v) => {
+    const el = $(id), sec = filtre[id === "aMus" ? "mus" : id === "aKal" ? "kal" : "cins"];
+    el.innerHTML = `<option value="">${bos}</option>` + degerler.map((v) => `<option value="${esc(v)}"${String(v) === sec ? " selected" : ""}>${esc(yazi(v))}</option>`).join("");
+    el.classList.toggle("on", !!sec);
+  };
+  const tekil = (f) => [...new Set(list.map(f).filter((v) => v !== undefined && v !== null && v !== ""))];
+  secenek("aMus", "Müşteri", tekil((p) => p.musteri).sort((a, b) => a.localeCompare(b, "tr")));
+  secenek("aKal", "Kalınlık", tekil((p) => p.kalinlik).sort((a, b) => a - b), (v) => v + " mm");
+  secenek("aCins", "Cins", tekil((p) => p.malzeme).sort((a, b) => a.localeCompare(b, "tr")));
+  const aktifFiltre = filtre.mus || filtre.kal || filtre.cins;
+  $("araTemizle").hidden = !aktifFiltre;
+
+  const toplam = list.length;
+  if (filtre.mus) list = list.filter((p) => p.musteri === filtre.mus);
+  if (filtre.kal) list = list.filter((p) => String(p.kalinlik) === filtre.kal);
+  if (filtre.cins) list = list.filter((p) => p.malzeme === filtre.cins);
   list.sort((x, y) => (y.eklendi || 0) - (x.eklendi || 0));
-  $("info").textContent = arsivModu ? `${list.length} kullanılmış parça` : "";
+  $("info").textContent = aktifFiltre ? `${list.length} / ${toplam} ${arsivModu ? "kullanılmış " : ""}parça` : (arsivModu ? `${list.length} kullanılmış parça` : "");
   if (!list.length) {
-    $("liste").innerHTML = `<div class="empty">${arsivModu ? "Kullanılmış parça yok." : "Henüz parça yok.<br>Sağ alttaki <b>+</b> ile ilk artığı ekle."}</div>`;
+    $("liste").innerHTML = `<div class="empty">${aktifFiltre ? "Bu aramaya uyan parça yok." : arsivModu ? "Kullanılmış parça yok." : "Henüz parça yok.<br>Sağ alttaki <b>+</b> ile ilk artığı ekle."}</div>`;
     return;
   }
   $("liste").innerHTML = list.map((p) => {
@@ -252,6 +279,7 @@ function ciz() {
       <div class="th">${p.foto ? `<img src="${p.foto}" alt="">` : `<span style="font-size:26px;opacity:.5">📷</span>`}</div>
       <div class="body">
         <div class="l1"><span class="olcu">${esc(p.kod)}</span><span class="kod" style="font-weight:400;color:var(--muted)">${p.kalinlik} mm</span></div>
+        ${p.musteri ? `<div class="meta" style="color:var(--text)">👤 ${esc(p.musteri)}</div>` : ""}
         <div class="meta">${esc(p.malzeme)}${p.yuzey ? " · " + esc(p.yuzey) : ""}${p.raf ? " · 📍" + esc(p.raf) : ""}</div>
         ${p.not ? `<div class="meta">${esc(p.not)}</div>` : ""}
       </div>
@@ -275,9 +303,11 @@ function segDeger(el) { return el.querySelector("button.on")?.dataset.v; }
 function formAc(p) {
   duzenlenen = p || null;
   const son = JSON.parse(localStorage.getItem("mdf-son") || "{}");
-  const v = p || { kalinlik: son.kalinlik || 18, malzeme: son.malzeme || "MDF", yuzey: son.yuzey || "Ham", raf: son.raf || "", adet: 1 };
+  const v = p || { kalinlik: son.kalinlik || 18, malzeme: son.malzeme || "MDF", musteri: son.musteri || "", yuzey: son.yuzey || "Ham", raf: son.raf || "", adet: 1 };
   $("fBaslik").textContent = p ? `${p.kod} düzenle` : "Parça ekle";
   segSec($("fKal"), v.kalinlik); segSec($("fMal"), v.malzeme);
+  $("fMus").value = v.musteri || "";
+  $("musList").innerHTML = [...new Set(parcalar.map((x) => x.musteri).filter(Boolean))].map((m) => `<option>${esc(m)}</option>`).join("");
   $("fYuz").value = v.yuzey || ""; $("fAdet").value = v.adet || 1; $("fRaf").value = v.raf || ""; $("fNot").value = v.not || "";
   fotoGoster(v.foto || null);
   $("rafList").innerHTML = [...new Set(parcalar.map((x) => x.raf).filter(Boolean))].map((r) => `<option>${esc(r)}</option>`).join("");
@@ -295,7 +325,7 @@ function taslakKaydet(fotoBekleniyor) {
   localStorage.setItem("mdf-taslak", JSON.stringify({ fotoBekleniyor: !!fotoBekleniyor,
     id: duzenlenen?.id || null,
     kalinlik: segDeger($("fKal")), malzeme: segDeger($("fMal")),
-    yuzey: $("fYuz").value, adet: $("fAdet").value, raf: $("fRaf").value, not: $("fNot").value, foto: formFoto,
+    musteri: $("fMus").value, yuzey: $("fYuz").value, adet: $("fAdet").value, raf: $("fRaf").value, not: $("fNot").value, foto: formFoto,
   }));
 }
 // Seçici açılmadan önce formu sakla (telefon uygulamayı yeniden başlatırsa geri gelsin)
@@ -333,12 +363,12 @@ $("form").onsubmit = async (e) => {
   if (!kal) return toast("Kalınlık seç");
   const p = Object.assign(duzenlenen || { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()), kod: yeniKod(), eklendi: Date.now(), durum: "stok" }, {
     kalinlik: kal, malzeme: mal || "MDF",
-    yuzey: $("fYuz").value.trim(), adet: Math.max(1, +$("fAdet").value || 1),
+    musteri: $("fMus").value.trim(), yuzey: $("fYuz").value.trim(), adet: Math.max(1, +$("fAdet").value || 1),
     raf: $("fRaf").value.trim(), not: $("fNot").value.trim(), foto: formFoto,
   });
   await yaz(p);
   localStorage.removeItem("mdf-taslak");
-  localStorage.setItem("mdf-son", JSON.stringify({ kalinlik: kal, malzeme: p.malzeme, yuzey: p.yuzey, raf: p.raf }));
+  localStorage.setItem("mdf-son", JSON.stringify({ kalinlik: kal, malzeme: p.malzeme, musteri: p.musteri, yuzey: p.yuzey, raf: p.raf }));
   $("dForm").close();
   toast(duzenlenen ? "Güncellendi" : `${p.kod} eklendi — parçaya yaz`);
   await yenile();
@@ -354,7 +384,8 @@ function detayAc(p) {
     ${p.foto ? `<img class="big" src="${p.foto}" alt="">` : ""}
     <table class="kv">
       <tr><td>Kalınlık</td><td>${p.kalinlik} mm</td></tr>
-      <tr><td>Malzeme</td><td>${esc(p.malzeme)}${p.yuzey ? " · " + esc(p.yuzey) : ""}</td></tr>
+      ${p.musteri ? `<tr><td>Müşteri</td><td><b>${esc(p.musteri)}</b></td></tr>` : ""}
+      <tr><td>Cins</td><td>${esc(p.malzeme)}${p.yuzey ? " · " + esc(p.yuzey) : ""}</td></tr>
       <tr><td>Adet</td><td>${p.adet || 1}</td></tr>
       ${p.raf ? `<tr><td>Konum</td><td>${esc(p.raf)}</td></tr>` : ""}
       ${p.not ? `<tr><td>Not</td><td>${esc(p.not)}</td></tr>` : ""}
@@ -420,10 +451,14 @@ $("ekleBtn").onclick = () => formAc();
 $("liste").onclick = (e) => { const li = e.target.closest("li.p"); if (li) detayAc(parcalar.find((p) => p.id === li.dataset.id)); };
 $("chips").onclick = (e) => {
   const b = e.target.closest(".chip"); if (!b) return;
-  if (b.hasAttribute("data-arsiv")) arsivModu = false; else kalFiltre = b.dataset.k;
+  if (b.hasAttribute("data-arsiv")) arsivModu = false;
   ciz();
 };
 segKur($("fKal"), KALINLIKLAR);
+$("aMus").onchange = (e) => { filtre.mus = e.target.value; ciz(); };
+$("aKal").onchange = (e) => { filtre.kal = e.target.value; ciz(); };
+$("aCins").onchange = (e) => { filtre.cins = e.target.value; ciz(); };
+$("araTemizle").onclick = () => { filtre.mus = filtre.kal = filtre.cins = ""; ciz(); };
 segKur($("fMal"), MALZEMELER);
 
 // ---------- Telefona yükle ----------
@@ -461,7 +496,7 @@ function taslakGeriYukle() {
   const t = JSON.parse(localStorage.getItem("mdf-taslak") || "null"); if (!t) return;
   const asil = t.id ? parcalar.find((p) => p.id === t.id) : null;
   formAc(asil || undefined);
-  $("fYuz").value = t.yuzey; $("fAdet").value = t.adet;
+  $("fMus").value = t.musteri || ""; $("fYuz").value = t.yuzey; $("fAdet").value = t.adet;
   $("fRaf").value = t.raf; $("fNot").value = t.not;
   if (t.kalinlik) segSec($("fKal"), t.kalinlik); if (t.malzeme) segSec($("fMal"), t.malzeme);
   fotoGoster(t.foto);

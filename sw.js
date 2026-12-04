@@ -1,5 +1,5 @@
 // Uygulama dosyalarını önbelleğe alır: atölyede internet yokken de açılır.
-const CACHE = "mdf-v9";
+const CACHE = "mdf-v10";
 const PAYLASIM = "paylasim-mdf"; // galeriden "Paylaş → MDF Stok" ile gelen fotoğraf
 const SHELL = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "icon-180.png"];
 
