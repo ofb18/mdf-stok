@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b45309">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MDF Stok">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>MDF Stok</title>
+<style>
+  :root {
+    --acc: #b45309; --acc-d: #92400e; --bg: #f5f5f4; --card: #fff; --wood: #c8a47e;
+    --text: #1c1917; --muted: #78716c; --line: #e7e5e4; --danger: #dc2626; --ok: #16a34a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0c0a09; --card: #1c1917; --text: #f5f5f4; --muted: #a8a29e; --line: #292524; }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 90px); }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 16px; }
+  header { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 12px; }
+  h1 { font-size: 24px; margin: 0; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 12px; }
+  .ghost { background: transparent; color: var(--muted); padding: 8px; font-size: 22px; }
+  input, select, textarea { font: inherit; font-size: 17px; padding: 12px 13px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--card); color: var(--text); width: 100%; outline: none; }
+  input:focus, select:focus, textarea:focus { border-color: var(--acc); }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+
+  /* Arama: ihtiyaç ölçüsü */
+  .need { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .need .t { font-weight: 600; font-size: 15px; margin-bottom: 8px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > * { min-width: 0; }
+  .row .x { flex: none; color: var(--muted); }
+  .need input { text-align: center; }
+  .need select { flex: 0 0 92px; padding: 12px 6px; }
+  .need .clr { flex: none; background: var(--bg); color: var(--muted); padding: 12px 12px; }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: none; }
+  .chip { flex: none; background: var(--card); border: 1px solid var(--line); color: var(--text);
+    font-size: 14px; padding: 6px 12px; border-radius: 999px; }
+  .chip.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+  .info { font-size: 13px; color: var(--muted); margin: 0 2px 8px; }
+
+  ul { list-style: none; margin: 0; padding: 0; }
+  li.p { display: flex; gap: 12px; align-items: center; background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 10px; margin-bottom: 8px; cursor: pointer; }
+  .th { flex: none; width: 64px; height: 64px; border-radius: 10px; overflow: hidden; background: var(--bg);
+    display: grid; place-items: center; }
+  .th img { width: 100%; height: 100%; object-fit: cover; }
+  .th svg { width: 56px; height: 56px; }
+  .body { flex: 1; min-width: 0; }
+  .l1 { display: flex; gap: 8px; align-items: baseline; }
+  .kod { font-weight: 700; font-size: 15px; }
+  .olcu { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .meta { font-size: 13px; color: var(--muted); margin-top: 3px; }
+  .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--bg);
+    border: 1px solid var(--line); margin-right: 4px; margin-top: 4px; }
+  .badge.fit { background: #dcfce7; border-color: #86efac; color: #166534; }
+  .badge.turn { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+  .adet { flex: none; font-weight: 700; font-size: 15px; color: var(--acc); }
+  .empty { text-align: center; color: var(--muted); padding: 40px 16px; }
+
+  .fab { position: fixed; right: 18px; bottom: calc(env(safe-area-inset-bottom) + 18px); width: 62px; height: 62px;
+    border-radius: 50%; background: var(--acc); color: #fff; font-size: 34px; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+  .fab:active { background: var(--acc-d); }
+
+  dialog { border: 0; padding: 0; width: 100%; max-width: 640px; max-height: 92vh; margin: auto auto 0;
+    border-radius: 20px 20px 0 0; background: var(--card); color: var(--text); }
+  @media (min-width: 700px) { dialog { margin: auto; border-radius: 20px; } }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  .sheet { padding: 16px 16px calc(env(safe-area-inset-bottom) + 16px); }
+  .sheet h2 { margin: 0 0 4px; font-size: 20px; display: flex; justify-content: space-between; align-items: center; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+  .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+  .seg button { background: var(--bg); border: 1px solid var(--line); color: var(--text); padding: 9px 13px; font-size: 15px; }
+  .seg button.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+  .acts { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .acts button { flex: 1; padding: 14px; font-size: 16px; font-weight: 600; background: var(--bg); color: var(--text); border: 1px solid var(--line); }
+  .acts .pri { background: var(--acc); color: #fff; border-color: var(--acc); }
+  .acts .del { color: var(--danger); }
+  .photo { margin-top: 6px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .photo img { width: 90px; height: 90px; object-fit: cover; border-radius: 10px; }
+  .photo .btn2 { background: var(--bg); border: 1px solid var(--line); color: var(--text); padding: 12px 14px; }
+  .big { width: 100%; max-height: 45vh; object-fit: contain; border-radius: 12px; background: var(--bg); margin: 8px 0; }
+  .draw { display: grid; place-items: center; background: var(--bg); border-radius: 12px; margin: 8px 0; padding: 10px; }
+  .draw svg { width: 100%; max-height: 220px; }
+  table.kv { width: 100%; border-collapse: collapse; font-size: 15px; }
+  table.kv td { padding: 7px 2px; border-bottom: 1px solid var(--line); }
+  table.kv td:first-child { color: var(--muted); width: 38%; }
+  .toast { position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); background: #1c1917; color: #fff;
+    padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 50; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.on { opacity: 1; }
+  .set button { display: block; width: 100%; text-align: left; padding: 14px; margin-top: 8px; background: var(--bg);
+    border: 1px solid var(--line); color: var(--text); font-size: 16px; }
+  .stat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+  .stat div { background: var(--bg); border-radius: 12px; padding: 10px; text-align: center; }
+  .stat b { display: block; font-size: 20px; }
+  .yukle { display: flex; align-items: center; gap: 10px; width: 100%; background: var(--acc); color: #fff; padding: 12px 14px;
+    font-size: 16px; font-weight: 600; margin-bottom: 10px; text-align: left; }
+  .yukle small { display: block; font-weight: 400; font-size: 12px; opacity: .85; }
+  .yukle .k { margin-left: auto; font-size: 18px; opacity: .8; }
+  ol.steps { padding-left: 22px; font-size: 16px; line-height: 1.6; }
+  .stat span { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>MDF Stok</h1>
+      <div class="sub" id="ozet">Yükleniyor…</div>
+    </div>
+    <button class="ghost" id="ayarBtn" aria-label="Ayarlar">⚙</button>
+  </header>
+
+  <button class="yukle" id="yukleBtn" hidden>📲 <span>Telefona yükle<small>Uygulama gibi ana ekrandan aç, internetsiz de çalışsın</small></span><span class="k" id="yukleKapat" aria-label="Gizle">✕</span></button>
+
+  <div class="need">
+    <div class="t">Lazım olan ölçü (mm)</div>
+    <div class="row">
+      <input id="nEn" type="number" inputmode="numeric" placeholder="En">
+      <span class="x">×</span>
+      <input id="nBoy" type="number" inputmode="numeric" placeholder="Boy">
+      <select id="nKal"><option value="">Kalınlık</option></select>
+      <button class="clr" id="nTemizle" aria-label="Temizle">✕</button>
+    </div>
+  </div>
+
+  <div class="chips" id="chips"></div>
+  <div class="info" id="info"></div>
+  <ul id="liste"></ul>
+</div>
+
+<button class="fab" id="ekleBtn" aria-label="Parça ekle">+</button>
+
+<!-- Ekle / düzenle -->
+<dialog id="dForm"><form class="sheet" id="form" method="dialog">
+  <h2><span id="fBaslik">Parça ekle</span><button type="button" class="ghost" data-close>✕</button></h2>
+  <div class="grid2">
+    <div><label>En (mm)</label><input id="fEn" type="number" inputmode="numeric" required min="1"></div>
+    <div><label>Boy (mm)</label><input id="fBoy" type="number" inputmode="numeric" required min="1"></div>
+  </div>
+  <label>Kalınlık (mm)</label>
+  <div class="seg" id="fKal"></div>
+  <label>Malzeme</label>
+  <div class="seg" id="fMal"></div>
+  <label>Şekil</label>
+  <div class="seg" id="fSekil">
+    <button type="button" data-v="dik">▭ Düz dikdörtgen</button>
+    <button type="button" data-v="duz">⌐ Kesikli / düzensiz</button>
+  </div>
+  <div class="info" id="sekilNot" style="margin-top:6px;display:none">Düzensiz parçada içinden çıkabilecek en büyük dikdörtgeni gir.</div>
+  <div class="grid2">
+    <div><label>Yüzey / renk</label><input id="fYuz" placeholder="Ham, Beyaz…" list="yuzList"></div>
+    <div><label>Adet</label><input id="fAdet" type="number" inputmode="numeric" min="1" value="1"></div>
+  </div>
+  <datalist id="yuzList"><option>Ham</option><option>Beyaz</option><option>Siyah</option><option>Ceviz</option><option>Meşe</option><option>Antrasit</option></datalist>
+  <label>Raf / konum</label>
+  <input id="fRaf" placeholder="Ör. Arka duvar, Raf 2" list="rafList">
+  <datalist id="rafList"></datalist>
+  <label>Not</label>
+  <input id="fNot" placeholder="İsteğe bağlı">
+  <label>Fotoğraf</label>
+  <div class="photo">
+    <img id="fFotoImg" alt="" hidden>
+    <button type="button" class="btn2" id="fKamBtn">📷 Kamera</button>
+    <button type="button" class="btn2" id="fGalBtn">🖼 Galeri</button>
+    <button type="button" class="ghost" id="fFotoSil" hidden>Kaldır</button>
+    <input type="file" id="fKam" accept="image/*" capture="environment" hidden>
+    <input type="file" id="fGal" accept="image/*" hidden>
+  </div>
+  <div class="acts"><button type="submit" class="pri" id="fKaydet">Kaydet</button></div>
+</form></dialog>
+
+<!-- Detay -->
+<dialog id="dDetay"><div class="sheet">
+  <h2><span id="dBaslik"></span><button type="button" class="ghost" data-close>✕</button></h2>
+  <div id="dIcerik"></div>
+  <div class="acts">
+    <button id="dKes" class="pri">✂ Kestim</button>
+    <button id="dDuzenle">Düzenle</button>
+  </div>
+  <div class="acts" style="margin-top:8px">
+    <button id="dBitti">Tamamen kullanıldı</button>
+    <button id="dSil" class="del">Sil</button>
+  </div>
+</div></dialog>
+
+<!-- Kestim: kalan ölçü -->
+<dialog id="dKesim"><form class="sheet" id="kForm" method="dialog">
+  <h2><span>Kesimden sonra kalan</span><button type="button" class="ghost" data-close>✕</button></h2>
+  <div class="info">Bu parçadan kesim yaptın. Geriye kullanılabilir parça kaldıysa ölçüsünü gir; kalmadıysa “Hiç kalmadı” de.</div>
+  <div class="grid2">
+    <div><label>Kalan en (mm)</label><input id="kEn" type="number" inputmode="numeric" min="1"></div>
+    <div><label>Kalan boy (mm)</label><input id="kBoy" type="number" inputmode="numeric" min="1"></div>
+  </div>
+  <div class="acts">
+    <button type="button" id="kYok">Hiç kalmadı</button>
+    <button type="submit" class="pri">Kalanı kaydet</button>
+  </div>
+</form></dialog>
+
+<!-- Ayarlar -->
+<dialog id="dAyar"><div class="sheet set">
+  <h2><span>Ayarlar</span><button type="button" class="ghost" data-close>✕</button></h2>
+  <div class="stat" id="stat"></div>
+  <button id="aYukleUyg" hidden>📲 Telefona yükle</button>
+  <button id="aPaylas">🔗 Uygulamayı paylaş</button>
+  <button id="aArsiv">🗂 Kullanılanları göster</button>
+  <button id="aYedek">⬇ Yedek al (dosya indir)</button>
+  <button id="aYukle">⬆ Yedekten geri yükle</button>
+  <input type="file" id="aDosya" accept="application/json,.json" hidden>
+  <div class="info" style="margin-top:12px">Veriler bu telefonda saklanır. Telefon değiştirirken ya da ara sıra yedek al.</div>
+</div></dialog>
+
+<!-- Telefona yükleme tarifi (tarayıcı otomatik kurulum sunmazsa) -->
+<dialog id="dKurulum"><div class="sheet">
+  <h2><span>📲 Telefona yükle</span><button type="button" class="ghost" data-close>✕</button></h2>
+  <div id="kurulumAdim"></div>
+  <div class="acts"><button class="pri" data-close>Tamam</button></div>
+</div></dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ---------- Sabitler ----------
+const KALINLIKLAR = [3, 4, 5, 6, 8, 10, 12, 16, 18, 22, 25, 30];
+const MALZEMELER = ["MDF", "Lam MDF", "Sunta", "Kontrplak", "Diğer"];
+const $ = (id) => document.getElementById(id);
+
+// ---------- IndexedDB ----------
+let db;
+function dbAc() {
+  return new Promise((ok, hata) => {
+    const r = indexedDB.open("mdf-stok", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("parcalar", { keyPath: "id" });
+    r.onsuccess = () => { db = r.result; ok(); };
+    r.onerror = () => hata(r.error);
+  });
+}
+function tx(mod) { return db.transaction("parcalar", mod).objectStore("parcalar"); }
+const tumu = () => new Promise((ok) => { const r = tx("readonly").getAll(); r.onsuccess = () => ok(r.result); });
+const yaz = (p) => new Promise((ok) => { const r = tx("readwrite").put(p); r.onsuccess = () => ok(); });
+const sil = (id) => new Promise((ok) => { const r = tx("readwrite").delete(id); r.onsuccess = () => ok(); });
+
+// ---------- Durum ----------
+let parcalar = [];
+let kalFiltre = "";      // üst çiplerden seçilen kalınlık
+let arsivModu = false;   // kullanılanları göster
+let aktif = null;        // detayda açık parça
+let duzenlenen = null;   // formda düzenlenen parça
+let formFoto = null;
+
+function yeniKod() {
+  const n = (parseInt(localStorage.getItem("mdf-sayac") || "0", 10) || 0) + 1;
+  localStorage.setItem("mdf-sayac", n);
+  return "P-" + String(n).padStart(3, "0");
+}
+const m2 = (p) => (p.en * p.boy * (p.adet || 1)) / 1e6;
+const fmt = (n) => n.toLocaleString("tr-TR", { maximumFractionDigits: 1 });
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function toast(t) {
+  const el = $("toast"); el.textContent = t; el.classList.add("on");
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 1800);
+}
+
+// Parçanın oransal çizimi (fotoğraf yoksa küçük resim olarak)
+function cizim(p, buyuk) {
+  const W = 100, max = Math.max(p.en, p.boy);
+  const w = Math.max(8, (p.en / max) * W), h = Math.max(8, (p.boy / max) * W);
+  const x = (W - w) / 2, y = (W - h) / 2;
+  const kesik = p.sekil === "duz" ? `<path d="M${x + w * .72} ${y} v${h * .3} h${w * .28}" fill="none" stroke="#7c5a35" stroke-width="1.5" stroke-dasharray="3 2"/>` : "";
+  const yazi = buyuk ? `<text x="50" y="${y + h + 9 > 99 ? 99 : y + h + 9}" font-size="7" text-anchor="middle" fill="currentColor">${p.en} mm</text>
+    <text x="${x - 3}" y="50" font-size="7" text-anchor="middle" fill="currentColor" transform="rotate(-90 ${x - 3} 50)">${p.boy} mm</text>` : "";
+  return `<svg viewBox="${buyuk ? "-8 -4 116 112" : "0 0 100 100"}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="#c8a47e" stroke="#7c5a35" stroke-width="1.5"/>${kesik}${yazi}</svg>`;
+}
+
+// İhtiyaç ölçüsüne sığıyor mu? (döndürerek de dener)
+function sigar(p, a, b) {
+  if (p.en >= a && p.boy >= b) return "duz";
+  if (p.en >= b && p.boy >= a) return "don";
+  return null;
+}
+
+// ---------- Liste ----------
+function ciz() {
+  const stok = parcalar.filter((p) => p.durum !== "kullanildi");
+  $("ozet").textContent = `${stok.reduce((s, p) => s + (p.adet || 1), 0)} parça · ${fmt(stok.reduce((s, p) => s + m2(p), 0))} m²`;
+
+  // Kalınlık çipleri (stokta olanlar)
+  const kals = [...new Set(stok.map((p) => p.kalinlik))].sort((a, b) => a - b);
+  $("chips").innerHTML = arsivModu
+    ? `<button class="chip on" data-arsiv>🗂 Kullanılanlar · kapat ✕</button>`
+    : [`<button class="chip ${kalFiltre === "" ? "on" : ""}" data-k="">Tümü</button>`,
+       ...kals.map((k) => `<button class="chip ${String(k) === kalFiltre ? "on" : ""}" data-k="${k}">${k} mm</button>`)].join("");
+
+  const a = +$("nEn").value || 0, b = +$("nBoy").value || 0, nk = $("nKal").value;
+  const arama = a > 0 && b > 0;
+  let list = arsivModu ? parcalar.filter((p) => p.durum === "kullanildi") : stok;
+  const k = nk || kalFiltre;
+  if (k) list = list.filter((p) => String(p.kalinlik) === k);
+
+  if (arama && !arsivModu) {
+    list = list.map((p) => ({ p, s: sigar(p, a, b) })).filter((x) => x.s)
+      .sort((x, y) => x.p.en * x.p.boy - y.p.en * y.p.boy);    // en az fire önce
+    $("info").textContent = list.length
+      ? `${a} × ${b} mm için ${list.length} parça uygun. En az fire veren en üstte.`
+      : `${a} × ${b} mm${k ? " / " + k + " mm" : ""} için uygun parça yok.`;
+  } else {
+    list = list.map((p) => ({ p, s: null })).sort((x, y) => (y.p.eklendi || 0) - (x.p.eklendi || 0));
+    $("info").textContent = arsivModu ? `${list.length} kullanılmış parça` : "";
+  }
+
+  if (!list.length && !arama) {
+    $("liste").innerHTML = `<div class="empty">${arsivModu ? "Kullanılmış parça yok." : "Henüz parça yok.<br>Sağ alttaki <b>+</b> ile ilk artığı ekle."}</div>`;
+    return;
+  }
+  $("liste").innerHTML = list.map(({ p, s }) => {
+    const fire = s ? Math.round((1 - (a * b) / (p.en * p.boy)) * 100) : 0;
+    return `<li class="p" data-id="${p.id}">
+      <div class="th">${p.foto ? `<img src="${p.foto}" alt="">` : cizim(p)}</div>
+      <div class="body">
+        <div class="l1"><span class="olcu">${p.en} × ${p.boy}</span><span class="kod">${esc(p.kod)}</span></div>
+        <div class="meta">${p.kalinlik} mm ${esc(p.malzeme)}${p.yuzey ? " · " + esc(p.yuzey) : ""}${p.raf ? " · 📍" + esc(p.raf) : ""}</div>
+        <div>${s ? `<span class="badge fit">✓ sığar · fire %${fire}</span>${s === "don" ? `<span class="badge turn">↻ çevirerek</span>` : ""}` : ""}${p.sekil === "duz" ? `<span class="badge">düzensiz</span>` : ""}</div>
+      </div>
+      ${(p.adet || 1) > 1 ? `<div class="adet">×${p.adet}</div>` : ""}
+    </li>`;
+  }).join("");
+}
+
+async function yenile() { parcalar = await tumu(); ciz(); }
+
+// ---------- Form ----------
+function segKur(el, degerler, etiket = (v) => v) {
+  el.innerHTML = degerler.map((v) => `<button type="button" data-v="${v}">${etiket(v)}</button>`).join("");
+}
+function segSec(el, v) { el.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === String(v))); }
+function segDeger(el) { return el.querySelector("button.on")?.dataset.v; }
+[$("fKal"), $("fMal"), $("fSekil")].forEach((el) => el.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  segSec(el, b.dataset.v);
+  if (el.id === "fSekil") $("sekilNot").style.display = b.dataset.v === "duz" ? "block" : "none";
+}));
+
+function formAc(p) {
+  duzenlenen = p || null;
+  const son = JSON.parse(localStorage.getItem("mdf-son") || "{}");
+  const v = p || { kalinlik: son.kalinlik || 18, malzeme: son.malzeme || "MDF", sekil: "dik", yuzey: son.yuzey || "Ham", raf: son.raf || "", adet: 1 };
+  $("fBaslik").textContent = p ? `${p.kod} düzenle` : "Parça ekle";
+  $("fEn").value = v.en || ""; $("fBoy").value = v.boy || "";
+  segSec($("fKal"), v.kalinlik); segSec($("fMal"), v.malzeme); segSec($("fSekil"), v.sekil);
+  $("sekilNot").style.display = v.sekil === "duz" ? "block" : "none";
+  $("fYuz").value = v.yuzey || ""; $("fAdet").value = v.adet || 1; $("fRaf").value = v.raf || ""; $("fNot").value = v.not || "";
+  fotoGoster(v.foto || null);
+  $("rafList").innerHTML = [...new Set(parcalar.map((x) => x.raf).filter(Boolean))].map((r) => `<option>${esc(r)}</option>`).join("");
+  $("dForm").showModal();
+  if (!p) setTimeout(() => $("fEn").focus(), 50);
+}
+function fotoGoster(f) {
+  formFoto = f; $("fFotoImg").hidden = !f; $("fFotoSil").hidden = !f;
+  if (f) $("fFotoImg").src = f;
+}
+// Kamera/galeri açılırken telefon sayfayı kapatabilir: formu taslak olarak sakla
+function taslakKaydet() {
+  localStorage.setItem("mdf-taslak", JSON.stringify({
+    id: duzenlenen?.id || null, en: $("fEn").value, boy: $("fBoy").value,
+    kalinlik: segDeger($("fKal")), malzeme: segDeger($("fMal")), sekil: segDeger($("fSekil")),
+    yuzey: $("fYuz").value, adet: $("fAdet").value, raf: $("fRaf").value, not: $("fNot").value, foto: formFoto,
+  }));
+}
+function fotoAc(inp) { taslakKaydet(); inp.click(); }
+$("fKamBtn").onclick = () => fotoAc($("fKam"));
+$("fGalBtn").onclick = () => fotoAc($("fGal"));
+$("fFotoSil").onclick = () => fotoGoster(null);
+for (const inp of [$("fKam"), $("fGal")]) inp.onchange = async (e) => {
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  toast("Fotoğraf hazırlanıyor…");
+  try { fotoGoster(await kucult(file)); toast("Fotoğraf eklendi"); }
+  catch { toast("Bu fotoğraf açılamadı, başka biriyle dene"); }
+  e.target.value = "";
+};
+// Fotoğrafı küçült (telefonda yer kaplamasın)
+async function kucult(file, max = 900) {
+  let kaynak, w, h, url;
+  try {
+    kaynak = await createImageBitmap(file, { imageOrientation: "from-image" }); w = kaynak.width; h = kaynak.height;
+  } catch {
+    url = URL.createObjectURL(file);
+    kaynak = await new Promise((ok, hata) => { const i = new Image(); i.onload = () => ok(i); i.onerror = hata; i.src = url; });
+    w = kaynak.naturalWidth; h = kaynak.naturalHeight;
+  }
+  const o = Math.min(1, max / Math.max(w, h));
+  const c = document.createElement("canvas"); c.width = Math.round(w * o); c.height = Math.round(h * o);
+  c.getContext("2d").drawImage(kaynak, 0, 0, c.width, c.height);
+  if (url) URL.revokeObjectURL(url);
+  if (kaynak.close) kaynak.close();
+  return c.toDataURL("image/jpeg", 0.72);
+}
+
+$("form").onsubmit = async (e) => {
+  e.preventDefault();
+  const en = +$("fEn").value, boy = +$("fBoy").value;
+  const kal = +segDeger($("fKal")), mal = segDeger($("fMal"));
+  if (!en || !boy) return toast("En ve boy gir");
+  if (!kal) return toast("Kalınlık seç");
+  const p = Object.assign(duzenlenen || { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()), kod: yeniKod(), eklendi: Date.now(), durum: "stok" }, {
+    en, boy, kalinlik: kal, malzeme: mal || "MDF", sekil: segDeger($("fSekil")) || "dik",
+    yuzey: $("fYuz").value.trim(), adet: Math.max(1, +$("fAdet").value || 1),
+    raf: $("fRaf").value.trim(), not: $("fNot").value.trim(), foto: formFoto,
+  });
+  await yaz(p);
+  localStorage.removeItem("mdf-taslak");
+  localStorage.setItem("mdf-son", JSON.stringify({ kalinlik: kal, malzeme: p.malzeme, yuzey: p.yuzey, raf: p.raf }));
+  $("dForm").close();
+  toast(duzenlenen ? "Güncellendi" : `${p.kod} eklendi — parçaya yaz`);
+  await yenile();
+  if (duzenlenen) detayAc(p);
+};
+
+// ---------- Detay ----------
+function detayAc(p) {
+  aktif = p;
+  $("dBaslik").textContent = `${p.kod} · ${p.en} × ${p.boy}`;
+  const tarih = (t) => t ? new Date(t).toLocaleDateString("tr-TR") : "—";
+  $("dIcerik").innerHTML = `
+    ${p.foto ? `<img class="big" src="${p.foto}" alt="">` : ""}
+    <div class="draw">${cizim(p, true)}</div>
+    <table class="kv">
+      <tr><td>Ölçü</td><td><b>${p.en} × ${p.boy} mm</b> (${fmt((p.en * p.boy) / 1e6)} m²)</td></tr>
+      <tr><td>Kalınlık</td><td>${p.kalinlik} mm</td></tr>
+      <tr><td>Malzeme</td><td>${esc(p.malzeme)}${p.yuzey ? " · " + esc(p.yuzey) : ""}</td></tr>
+      <tr><td>Şekil</td><td>${p.sekil === "duz" ? "Kesikli / düzensiz (ölçü: kullanılabilir alan)" : "Düz dikdörtgen"}</td></tr>
+      <tr><td>Adet</td><td>${p.adet || 1}</td></tr>
+      ${p.raf ? `<tr><td>Konum</td><td>${esc(p.raf)}</td></tr>` : ""}
+      ${p.not ? `<tr><td>Not</td><td>${esc(p.not)}</td></tr>` : ""}
+      <tr><td>Eklendi</td><td>${tarih(p.eklendi)}</td></tr>
+      ${p.durum === "kullanildi" ? `<tr><td>Kullanıldı</td><td>${tarih(p.kullanildi)}</td></tr>` : ""}
+    </table>`;
+  const arsivde = p.durum === "kullanildi";
+  $("dKes").style.display = arsivde ? "none" : "";
+  $("dBitti").textContent = arsivde ? "↩ Stoğa geri al" : "Tamamen kullanıldı";
+  $("dDetay").showModal();
+}
+
+async function kullanildi(p) {
+  if ((p.adet || 1) > 1) { p.adet--; await yaz(p); toast(`1 adet düştü, kalan ${p.adet}`); }
+  else { p.durum = "kullanildi"; p.kullanildi = Date.now(); await yaz(p); toast(`${p.kod} kullanıldı olarak işaretlendi`); }
+}
+
+$("dDuzenle").onclick = () => { $("dDetay").close(); formAc(aktif); };
+$("dBitti").onclick = async () => {
+  if (aktif.durum === "kullanildi") { aktif.durum = "stok"; delete aktif.kullanildi; await yaz(aktif); toast("Stoğa geri alındı"); }
+  else await kullanildi(aktif);
+  $("dDetay").close(); yenile();
+};
+$("dSil").onclick = async () => {
+  if (!confirm(`${aktif.kod} tamamen silinsin mi?`)) return;
+  await sil(aktif.id); $("dDetay").close(); toast("Silindi"); yenile();
+};
+$("dKes").onclick = () => { $("dDetay").close(); $("kEn").value = ""; $("kBoy").value = ""; $("dKesim").showModal(); };
+$("kYok").onclick = async () => { await kullanildi(aktif); $("dKesim").close(); yenile(); };
+$("kForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const en = +$("kEn").value, boy = +$("kBoy").value;
+  if (!en || !boy) return toast("Kalan en ve boyu gir");
+  // Birden fazla adet varsa: biri kesildi, kalanı yeni parça olur
+  if ((aktif.adet || 1) > 1) {
+    aktif.adet--; await yaz(aktif);
+    const yeni = { ...aktif, id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), kod: yeniKod(), en, boy, adet: 1, sekil: "dik", foto: null, eklendi: Date.now(), not: `${aktif.kod} kalanı` };
+    await yaz(yeni); toast(`Kalan parça ${yeni.kod} olarak eklendi`);
+  } else {
+    Object.assign(aktif, { en, boy, sekil: "dik", foto: null, eklendi: Date.now() });
+    await yaz(aktif); toast(`${aktif.kod} yeni ölçüye güncellendi`);
+  }
+  $("dKesim").close(); yenile();
+};
+
+// ---------- Ayarlar ----------
+$("ayarBtn").onclick = () => {
+  const stok = parcalar.filter((p) => p.durum !== "kullanildi");
+  const kul = parcalar.filter((p) => p.durum === "kullanildi");
+  $("stat").innerHTML = `<div><b>${stok.length}</b><span>stok kaydı</span></div>
+    <div><b>${fmt(stok.reduce((s, p) => s + m2(p), 0))}</b><span>m² artık</span></div>
+    <div><b>${kul.length}</b><span>kullanıldı</span></div>`;
+  $("aArsiv").textContent = arsivModu ? "📦 Stoğa dön" : "🗂 Kullanılanları göster";
+  $("dAyar").showModal();
+};
+$("aArsiv").onclick = () => { arsivModu = !arsivModu; $("dAyar").close(); ciz(); };
+$("aYedek").onclick = () => {
+  const veri = { uygulama: "mdf-stok", surum: 1, tarih: new Date().toISOString(), sayac: localStorage.getItem("mdf-sayac"), parcalar };
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(veri)], { type: "application/json" }));
+  a.download = `mdf-stok-${new Date().toISOString().slice(0, 10)}.json`; a.click();
+  toast("Yedek indirildi");
+};
+$("aYukle").onclick = () => $("aDosya").click();
+$("aDosya").onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+  try {
+    const v = JSON.parse(await f.text());
+    if (v.uygulama !== "mdf-stok" || !Array.isArray(v.parcalar)) throw 0;
+    for (const p of v.parcalar) await yaz(p);
+    const s = Math.max(+v.sayac || 0, +localStorage.getItem("mdf-sayac") || 0);
+    localStorage.setItem("mdf-sayac", s);
+    toast(`${v.parcalar.length} parça yüklendi`); $("dAyar").close(); yenile();
+  } catch { toast("Bu dosya MDF Stok yedeği değil"); }
+};
+
+// ---------- Genel olaylar ----------
+document.querySelectorAll("[data-close]").forEach((b) => b.onclick = () => b.closest("dialog").close());
+document.querySelectorAll("dialog").forEach((d) => d.addEventListener("click", (e) => { if (e.target === d) d.close(); }));
+$("ekleBtn").onclick = () => formAc();
+$("liste").onclick = (e) => { const li = e.target.closest("li.p"); if (li) detayAc(parcalar.find((p) => p.id === li.dataset.id)); };
+$("chips").onclick = (e) => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  if (b.hasAttribute("data-arsiv")) arsivModu = false; else kalFiltre = b.dataset.k;
+  ciz();
+};
+["nEn", "nBoy", "nKal"].forEach((id) => $(id).addEventListener("input", ciz));
+$("nTemizle").onclick = () => { $("nEn").value = ""; $("nBoy").value = ""; $("nKal").value = ""; ciz(); };
+
+$("nKal").innerHTML += KALINLIKLAR.map((k) => `<option value="${k}">${k} mm</option>`).join("");
+segKur($("fKal"), KALINLIKLAR);
+segKur($("fMal"), MALZEMELER);
+
+// ---------- Telefona yükle ----------
+const kurulu = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+let kurEvent = null;
+function yukleGoster() {
+  $("aYukleUyg").hidden = kurulu;
+  $("yukleBtn").hidden = kurulu || localStorage.getItem("mdf-yukle-gizle") === "1";
+}
+yukleGoster();
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); kurEvent = e; });
+addEventListener("appinstalled", () => { kurEvent = null; $("yukleBtn").hidden = true; $("aYukleUyg").hidden = true; toast("Yüklendi — ana ekrandan aç"); });
+async function telefonaYukle() {
+  if (kurEvent) {
+    kurEvent.prompt(); await kurEvent.userChoice; kurEvent = null; return;
+  }
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua);
+  const uygIci = /WhatsApp|FBAN|FBAV|Instagram|; wv\)/.test(ua);
+  const adim = ios
+    ? ["Bu sayfayı <b>Safari</b>'de aç.", "Alttaki <b>Paylaş ⬆️</b> düğmesine dokun.", "<b>Ana Ekrana Ekle</b> → <b>Ekle</b>."]
+    : [...(uygIci ? ["Sağ üstteki <b>⋮</b> menüsünden <b>Chrome'da aç</b>'ı seç."] : []),
+       "Chrome'da sağ üstteki <b>⋮</b> menüsüne dokun.",
+       "<b>Uygulamayı yükle</b> ya da <b>Ana ekrana ekle</b> → <b>Yükle</b>.",
+       "Uygulama, telefonun uygulamaları arasında <b>MDF Stok</b> adıyla görünür."];
+  $("kurulumAdim").innerHTML = `<ol class="steps">${adim.map((a) => `<li>${a}</li>`).join("")}</ol>`;
+  $("kurulumAdim").closest("dialog").showModal();
+}
+$("yukleBtn").onclick = (e) => {
+  if (e.target.id === "yukleKapat") { localStorage.setItem("mdf-yukle-gizle", "1"); yukleGoster(); toast("Ayarlar'dan yine yükleyebilirsin"); return; }
+  telefonaYukle();
+};
+$("aYukleUyg").onclick = () => { $("dAyar").close(); telefonaYukle(); };
+$("aPaylas").onclick = async () => {
+  const url = location.href.split("#")[0].split("?")[0];
+  const metin = "Atölyedeki artık MDF'leri takip ettiğimiz uygulama. Linki aç, \"📲 Telefona yükle\"ye dokun:";
+  if (navigator.share) { try { await navigator.share({ title: "MDF Stok", text: metin, url }); } catch {} }
+  else { try { await navigator.clipboard.writeText(metin + " " + url); toast("Link kopyalandı"); } catch { prompt("Linki kopyala:", url); } }
+};
+
+$("dForm").addEventListener("close", () => { if (!document.hidden) localStorage.removeItem("mdf-taslak"); });
+function taslakGeriYukle() {
+  const t = JSON.parse(localStorage.getItem("mdf-taslak") || "null"); if (!t) return;
+  const asil = t.id ? parcalar.find((p) => p.id === t.id) : null;
+  formAc(asil || undefined);
+  $("fEn").value = t.en; $("fBoy").value = t.boy; $("fYuz").value = t.yuzey; $("fAdet").value = t.adet;
+  $("fRaf").value = t.raf; $("fNot").value = t.not;
+  if (t.kalinlik) segSec($("fKal"), t.kalinlik); if (t.malzeme) segSec($("fMal"), t.malzeme);
+  if (t.sekil) { segSec($("fSekil"), t.sekil); $("sekilNot").style.display = t.sekil === "duz" ? "block" : "none"; }
+  fotoGoster(t.foto);
+  toast("Yarım kalan kayıt geri getirildi");
+}
+
+dbAc().then(yenile).then(taslakGeriYukle).catch(() => $("ozet").textContent = "Depolama açılamadı (gizli sekme olabilir)");
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
