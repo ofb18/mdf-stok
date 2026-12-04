@@ -85,9 +85,12 @@
   .acts button { flex: 1; padding: 14px; font-size: 16px; font-weight: 600; background: var(--bg); color: var(--text); border: 1px solid var(--line); }
   .acts .pri { background: var(--acc); color: #fff; border-color: var(--acc); }
   .acts .del { color: var(--danger); }
-  .photo { margin-top: 6px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .photo img { width: 90px; height: 90px; object-fit: cover; border-radius: 10px; }
-  .photo .btn2 { background: var(--bg); border: 1px solid var(--line); color: var(--text); padding: 12px 14px; }
+  .photo { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .photo img { grid-column: 1 / -1; width: 100%; max-height: 38vh; object-fit: contain; border-radius: 12px; background: var(--bg); }
+  .photo .btn2 { background: var(--acc); border: 1px solid var(--acc); color: #fff; padding: 18px 10px; font-size: 16px; font-weight: 600; }
+  .photo.var .btn2 { background: var(--bg); border-color: var(--line); color: var(--text); padding: 12px 10px; font-size: 15px; }
+  .photo .ghost { grid-column: 1 / -1; font-size: 14px; padding: 4px; }
+  label small { font-weight: 400; }
   .big { width: 100%; max-height: 45vh; object-fit: contain; border-radius: 12px; background: var(--bg); margin: 8px 0; }
   .draw { display: grid; place-items: center; background: var(--bg); border-radius: 12px; margin: 8px 0; padding: 10px; }
   .draw svg { width: 100%; max-height: 220px; }
@@ -137,9 +140,17 @@
 <!-- Ekle / düzenle -->
 <dialog id="dForm"><form class="sheet" id="form" method="dialog">
   <h2><span id="fBaslik">Parça ekle</span><button type="button" class="ghost" data-close>✕</button></h2>
+  <div class="photo">
+    <img id="fFotoImg" alt="" hidden>
+    <button type="button" class="btn2" id="fKamBtn">📷 Fotoğraf çek</button>
+    <button type="button" class="btn2" id="fGalBtn">🖼 Galeriden seç</button>
+    <button type="button" class="ghost" id="fFotoSil" hidden>Fotoğrafı kaldır</button>
+    <input type="file" id="fKam" accept="image/*" capture="environment" hidden>
+    <input type="file" id="fGal" accept="image/*" hidden>
+  </div>
   <div class="grid2">
-    <div><label>En (mm)</label><input id="fEn" type="number" inputmode="numeric" required min="1"></div>
-    <div><label>Boy (mm)</label><input id="fBoy" type="number" inputmode="numeric" required min="1"></div>
+    <div><label>En (mm) <small>· isteğe bağlı</small></label><input id="fEn" type="number" inputmode="numeric" min="1"></div>
+    <div><label>Boy (mm) <small>· isteğe bağlı</small></label><input id="fBoy" type="number" inputmode="numeric" min="1"></div>
   </div>
   <label>Kalınlık (mm)</label>
   <div class="seg" id="fKal"></div>
@@ -161,15 +172,6 @@
   <datalist id="rafList"></datalist>
   <label>Not</label>
   <input id="fNot" placeholder="İsteğe bağlı">
-  <label>Fotoğraf</label>
-  <div class="photo">
-    <img id="fFotoImg" alt="" hidden>
-    <button type="button" class="btn2" id="fKamBtn">📷 Kamera</button>
-    <button type="button" class="btn2" id="fGalBtn">🖼 Galeri</button>
-    <button type="button" class="ghost" id="fFotoSil" hidden>Kaldır</button>
-    <input type="file" id="fKam" accept="image/*" capture="environment" hidden>
-    <input type="file" id="fGal" accept="image/*" hidden>
-  </div>
   <div class="acts"><button type="submit" class="pri" id="fKaydet">Kaydet</button></div>
 </form></dialog>
 
@@ -257,7 +259,9 @@ function yeniKod() {
   localStorage.setItem("mdf-sayac", n);
   return "P-" + String(n).padStart(3, "0");
 }
-const m2 = (p) => (p.en * p.boy * (p.adet || 1)) / 1e6;
+const olculu = (p) => p.en > 0 && p.boy > 0;
+const m2 = (p) => olculu(p) ? (p.en * p.boy * (p.adet || 1)) / 1e6 : 0;
+const olcuYazi = (p) => olculu(p) ? `${p.en} × ${p.boy}` : "Ölçüsüz";
 const fmt = (n) => n.toLocaleString("tr-TR", { maximumFractionDigits: 1 });
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -268,6 +272,7 @@ function toast(t) {
 
 // Parçanın oransal çizimi (fotoğraf yoksa küçük resim olarak)
 function cizim(p, buyuk) {
+  if (!olculu(p)) return `<svg viewBox="0 0 100 100"><rect x="15" y="15" width="70" height="70" rx="3" fill="#c8a47e" stroke="#7c5a35" stroke-width="1.5"/><text x="50" y="60" font-size="28" text-anchor="middle" fill="#7c5a35">?</text></svg>`;
   const W = 100, max = Math.max(p.en, p.boy);
   const w = Math.max(8, (p.en / max) * W), h = Math.max(8, (p.boy / max) * W);
   const x = (W - w) / 2, y = (W - h) / 2;
@@ -279,6 +284,7 @@ function cizim(p, buyuk) {
 
 // İhtiyaç ölçüsüne sığıyor mu? (döndürerek de dener)
 function sigar(p, a, b) {
+  if (!olculu(p)) return null;
   if (p.en >= a && p.boy >= b) return "duz";
   if (p.en >= b && p.boy >= a) return "don";
   return null;
@@ -303,11 +309,13 @@ function ciz() {
   if (k) list = list.filter((p) => String(p.kalinlik) === k);
 
   if (arama && !arsivModu) {
+    const olcusuz = list.filter((p) => !olculu(p)).length;
     list = list.map((p) => ({ p, s: sigar(p, a, b) })).filter((x) => x.s)
       .sort((x, y) => x.p.en * x.p.boy - y.p.en * y.p.boy);    // en az fire önce
     $("info").textContent = list.length
       ? `${a} × ${b} mm için ${list.length} parça uygun. En az fire veren en üstte.`
       : `${a} × ${b} mm${k ? " / " + k + " mm" : ""} için uygun parça yok.`;
+    if (olcusuz) $("info").textContent += ` (${olcusuz} ölçüsüz parça aramaya girmedi, fotoğraflarına bak.)`;
   } else {
     list = list.map((p) => ({ p, s: null })).sort((x, y) => (y.p.eklendi || 0) - (x.p.eklendi || 0));
     $("info").textContent = arsivModu ? `${list.length} kullanılmış parça` : "";
@@ -322,7 +330,7 @@ function ciz() {
     return `<li class="p" data-id="${p.id}">
       <div class="th">${p.foto ? `<img src="${p.foto}" alt="">` : cizim(p)}</div>
       <div class="body">
-        <div class="l1"><span class="olcu">${p.en} × ${p.boy}</span><span class="kod">${esc(p.kod)}</span></div>
+        <div class="l1"><span class="olcu"${olculu(p) ? "" : ' style="color:var(--muted)"'}>${olcuYazi(p)}</span><span class="kod">${esc(p.kod)}</span></div>
         <div class="meta">${p.kalinlik} mm ${esc(p.malzeme)}${p.yuzey ? " · " + esc(p.yuzey) : ""}${p.raf ? " · 📍" + esc(p.raf) : ""}</div>
         <div>${s ? `<span class="badge fit">✓ sığar · fire %${fire}</span>${s === "don" ? `<span class="badge turn">↻ çevirerek</span>` : ""}` : ""}${p.sekil === "duz" ? `<span class="badge">düzensiz</span>` : ""}</div>
       </div>
@@ -357,11 +365,13 @@ function formAc(p) {
   fotoGoster(v.foto || null);
   $("rafList").innerHTML = [...new Set(parcalar.map((x) => x.raf).filter(Boolean))].map((r) => `<option>${esc(r)}</option>`).join("");
   $("dForm").showModal();
-  if (!p) setTimeout(() => $("fEn").focus(), 50);
 }
 function fotoGoster(f) {
   formFoto = f; $("fFotoImg").hidden = !f; $("fFotoSil").hidden = !f;
   if (f) $("fFotoImg").src = f;
+  $("fFotoImg").parentElement.classList.toggle("var", !!f);
+  $("fKamBtn").textContent = f ? "📷 Yeniden çek" : "📷 Fotoğraf çek";
+  $("fGalBtn").textContent = f ? "🖼 Başka seç" : "🖼 Galeriden seç";
 }
 // Kamera/galeri açılırken telefon sayfayı kapatabilir: formu taslak olarak sakla
 function taslakKaydet() {
@@ -402,9 +412,9 @@ async function kucult(file, max = 900) {
 
 $("form").onsubmit = async (e) => {
   e.preventDefault();
-  const en = +$("fEn").value, boy = +$("fBoy").value;
+  const en = +$("fEn").value || null, boy = +$("fBoy").value || null;
   const kal = +segDeger($("fKal")), mal = segDeger($("fMal"));
-  if (!en || !boy) return toast("En ve boy gir");
+  if (!!en !== !!boy) return toast("Ölçü girdiysen hem en hem boy gir");
   if (!kal) return toast("Kalınlık seç");
   const p = Object.assign(duzenlenen || { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()), kod: yeniKod(), eklendi: Date.now(), durum: "stok" }, {
     en, boy, kalinlik: kal, malzeme: mal || "MDF", sekil: segDeger($("fSekil")) || "dik",
@@ -423,13 +433,13 @@ $("form").onsubmit = async (e) => {
 // ---------- Detay ----------
 function detayAc(p) {
   aktif = p;
-  $("dBaslik").textContent = `${p.kod} · ${p.en} × ${p.boy}`;
+  $("dBaslik").textContent = olculu(p) ? `${p.kod} · ${p.en} × ${p.boy}` : p.kod;
   const tarih = (t) => t ? new Date(t).toLocaleDateString("tr-TR") : "—";
   $("dIcerik").innerHTML = `
     ${p.foto ? `<img class="big" src="${p.foto}" alt="">` : ""}
-    <div class="draw">${cizim(p, true)}</div>
+    ${olculu(p) || !p.foto ? `<div class="draw">${cizim(p, true)}</div>` : ""}
     <table class="kv">
-      <tr><td>Ölçü</td><td><b>${p.en} × ${p.boy} mm</b> (${fmt((p.en * p.boy) / 1e6)} m²)</td></tr>
+      <tr><td>Ölçü</td><td>${olculu(p) ? `<b>${p.en} × ${p.boy} mm</b> (${fmt((p.en * p.boy) / 1e6)} m²)` : "Girilmedi · Düzenle'den ekleyebilirsin"}</td></tr>
       <tr><td>Kalınlık</td><td>${p.kalinlik} mm</td></tr>
       <tr><td>Malzeme</td><td>${esc(p.malzeme)}${p.yuzey ? " · " + esc(p.yuzey) : ""}</td></tr>
       <tr><td>Şekil</td><td>${p.sekil === "duz" ? "Kesikli / düzensiz (ölçü: kullanılabilir alan)" : "Düz dikdörtgen"}</td></tr>
