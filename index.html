@@ -265,9 +265,9 @@ const olcuYazi = (p) => olculu(p) ? `${p.en} × ${p.boy}` : "Ölçüsüz";
 const fmt = (n) => n.toLocaleString("tr-TR", { maximumFractionDigits: 1 });
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-function toast(t) {
+function toast(t, sure = 1800) {
   const el = $("toast"); el.textContent = t; el.classList.add("on");
-  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 1800);
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), sure);
 }
 
 // Parçanın oransal çizimi (fotoğraf yoksa küçük resim olarak)
@@ -374,21 +374,21 @@ function fotoGoster(f) {
   $("fGalBtn").textContent = f ? "🖼 Başka seç" : "🖼 Galeriden seç";
 }
 // Kamera/galeri açılırken telefon sayfayı kapatabilir: formu taslak olarak sakla
-function taslakKaydet() {
-  localStorage.setItem("mdf-taslak", JSON.stringify({
+function taslakKaydet(fotoBekleniyor) {
+  localStorage.setItem("mdf-taslak", JSON.stringify({ fotoBekleniyor: !!fotoBekleniyor,
     id: duzenlenen?.id || null, en: $("fEn").value, boy: $("fBoy").value,
     kalinlik: segDeger($("fKal")), malzeme: segDeger($("fMal")), sekil: segDeger($("fSekil")),
     yuzey: $("fYuz").value, adet: $("fAdet").value, raf: $("fRaf").value, not: $("fNot").value, foto: formFoto,
   }));
 }
-function fotoAc(inp) { taslakKaydet(); inp.click(); }
+function fotoAc(inp) { taslakKaydet(true); inp.click(); }
 $("fKamBtn").onclick = () => fotoAc($("fKam"));
 $("fGalBtn").onclick = () => fotoAc($("fGal"));
 $("fFotoSil").onclick = () => fotoGoster(null);
 for (const inp of [$("fKam"), $("fGal")]) inp.onchange = async (e) => {
   const file = e.target.files && e.target.files[0]; if (!file) return;
   toast("Fotoğraf hazırlanıyor…");
-  try { fotoGoster(await kucult(file)); toast("Fotoğraf eklendi"); }
+  try { fotoGoster(await kucult(file)); taslakKaydet(); toast("Fotoğraf eklendi"); }
   catch { toast("Bu fotoğraf açılamadı, başka biriyle dene"); }
   e.target.value = "";
 };
@@ -576,10 +576,27 @@ function taslakGeriYukle() {
   if (t.kalinlik) segSec($("fKal"), t.kalinlik); if (t.malzeme) segSec($("fMal"), t.malzeme);
   if (t.sekil) { segSec($("fSekil"), t.sekil); $("sekilNot").style.display = t.sekil === "duz" ? "block" : "none"; }
   fotoGoster(t.foto);
-  toast("Yarım kalan kayıt geri getirildi");
+  if (t.fotoBekleniyor && !t.foto) {
+    toast("Telefon fotoğrafı uygulamaya getiremedi. Galeride fotoğrafı aç → Paylaş → MDF Stok'u seç.", 7000);
+    localStorage.setItem("mdf-taslak", JSON.stringify({ ...t, fotoBekleniyor: false }));
+  } else toast("Yarım kalan kayıt geri getirildi");
 }
 
-dbAc().then(yenile).then(taslakGeriYukle).catch(() => $("ozet").textContent = "Depolama açılamadı (gizli sekme olabilir)");
+// Galeriden "Paylaş → MDF Stok" ile gelen fotoğraf: yeni parça formunu onunla aç
+async function paylasimiAl() {
+  if (!new URLSearchParams(location.search).has("paylasim")) return false;
+  history.replaceState(null, "", location.pathname);
+  try {
+    const c = await caches.open("paylasim-mdf"), key = new URL("paylasilan-foto", location.href).href;
+    const res = await c.match(key); if (!res) { toast("Paylaşılan fotoğraf bulunamadı"); return false; }
+    const foto = await kucult(await res.blob()); await c.delete(key);
+    localStorage.removeItem("mdf-taslak");
+    formAc(); fotoGoster(foto); toast("Fotoğraf geldi, bilgileri doldurup kaydet");
+    return true;
+  } catch { toast("Paylaşılan fotoğraf açılamadı"); return false; }
+}
+
+dbAc().then(yenile).then(paylasimiAl).then((geldi) => geldi || taslakGeriYukle()).catch(() => $("ozet").textContent = "Depolama açılamadı (gizli sekme olabilir)");
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 </script>
 </body>
