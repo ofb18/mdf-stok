@@ -1,5 +1,5 @@
 // Uygulama dosyalarını önbelleğe alır: atölyede internet yokken de açılır.
-const CACHE = "mdf-v3";
+const CACHE = "mdf-v4";
 const SHELL = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "icon-180.png"];
 
 self.addEventListener("install", (e) => {

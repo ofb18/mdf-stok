@@ -97,15 +97,11 @@
   .toast { position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); background: #1c1917; color: #fff;
     padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 50; opacity: 0; transition: opacity .2s; pointer-events: none; }
   .toast.on { opacity: 1; }
-  .set button { display: block; width: 100%; text-align: left; padding: 14px; margin-top: 8px; background: var(--bg);
+  .set button:not(.ghost) { display: block; width: 100%; text-align: left; padding: 14px; margin-top: 8px; background: var(--bg);
     border: 1px solid var(--line); color: var(--text); font-size: 16px; }
   .stat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
   .stat div { background: var(--bg); border-radius: 12px; padding: 10px; text-align: center; }
   .stat b { display: block; font-size: 20px; }
-  .yukle { display: flex; align-items: center; gap: 10px; width: 100%; background: var(--acc); color: #fff; padding: 12px 14px;
-    font-size: 16px; font-weight: 600; margin-bottom: 10px; text-align: left; }
-  .yukle small { display: block; font-weight: 400; font-size: 12px; opacity: .85; }
-  .yukle .k { margin-left: auto; font-size: 18px; opacity: .8; }
   ol.steps { padding-left: 22px; font-size: 16px; line-height: 1.6; }
   .stat span { font-size: 12px; color: var(--muted); }
 </style>
@@ -119,8 +115,6 @@
     </div>
     <button class="ghost" id="ayarBtn" aria-label="Ayarlar">⚙</button>
   </header>
-
-  <button class="yukle" id="yukleBtn" hidden>📲 <span>Telefona yükle<small>Uygulama gibi ana ekrandan aç, internetsiz de çalışsın</small></span><span class="k" id="yukleKapat" aria-label="Gizle">✕</span></button>
 
   <div class="need">
     <div class="t">Lazım olan ölçü (mm)</div>
@@ -535,13 +529,9 @@ segKur($("fMal"), MALZEMELER);
 // ---------- Telefona yükle ----------
 const kurulu = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
 let kurEvent = null;
-function yukleGoster() {
-  $("aYukleUyg").hidden = kurulu;
-  $("yukleBtn").hidden = kurulu || localStorage.getItem("mdf-yukle-gizle") === "1";
-}
-yukleGoster();
+$("aYukleUyg").hidden = kurulu;
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); kurEvent = e; });
-addEventListener("appinstalled", () => { kurEvent = null; $("yukleBtn").hidden = true; $("aYukleUyg").hidden = true; toast("Yüklendi — ana ekrandan aç"); });
+addEventListener("appinstalled", () => { kurEvent = null; $("aYukleUyg").hidden = true; toast("Yüklendi — ana ekrandan aç"); });
 async function telefonaYukle() {
   if (kurEvent) {
     kurEvent.prompt(); await kurEvent.userChoice; kurEvent = null; return;
@@ -558,10 +548,6 @@ async function telefonaYukle() {
   $("kurulumAdim").innerHTML = `<ol class="steps">${adim.map((a) => `<li>${a}</li>`).join("")}</ol>`;
   $("kurulumAdim").closest("dialog").showModal();
 }
-$("yukleBtn").onclick = (e) => {
-  if (e.target.id === "yukleKapat") { localStorage.setItem("mdf-yukle-gizle", "1"); yukleGoster(); toast("Ayarlar'dan yine yükleyebilirsin"); return; }
-  telefonaYukle();
-};
 $("aYukleUyg").onclick = () => { $("dAyar").close(); telefonaYukle(); };
 $("aPaylas").onclick = async () => {
   const url = location.href.split("#")[0].split("?")[0];
