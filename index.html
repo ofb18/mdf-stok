@@ -87,6 +87,9 @@
   .acts .del { color: var(--danger); }
   .photo { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .photo img { grid-column: 1 / -1; width: 100%; max-height: 38vh; object-fit: contain; border-radius: 12px; background: var(--bg); }
+  /* Dosya seçici düğmenin üstüne şeffaf serilir: dokunuş doğrudan ona gider (tarayıcı engelleyemez) */
+  .photo label.btn2 { position: relative; overflow: hidden; display: grid; place-items: center; margin: 0; border-radius: 12px; cursor: pointer; text-align: center; }
+  .photo label.btn2 input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; padding: 0; border: 0; }
   .photo .btn2 { background: var(--acc); border: 1px solid var(--acc); color: #fff; padding: 18px 10px; font-size: 16px; font-weight: 600; }
   .photo.var .btn2 { background: var(--bg); border-color: var(--line); color: var(--text); padding: 12px 10px; font-size: 15px; }
   .photo .ghost { grid-column: 1 / -1; font-size: 14px; padding: 4px; }
@@ -142,11 +145,9 @@
   <h2><span id="fBaslik">Parça ekle</span><button type="button" class="ghost" data-close>✕</button></h2>
   <div class="photo">
     <img id="fFotoImg" alt="" hidden>
-    <button type="button" class="btn2" id="fKamBtn">📷 Fotoğraf çek</button>
-    <button type="button" class="btn2" id="fGalBtn">🖼 Galeriden seç</button>
+    <label class="btn2"><span id="fKamYazi">📷 Fotoğraf çek</span><input type="file" id="fKam" accept="image/*" capture="environment"></label>
+    <label class="btn2"><span id="fGalYazi">🖼 Galeriden seç</span><input type="file" id="fGal"></label>
     <button type="button" class="ghost" id="fFotoSil" hidden>Fotoğrafı kaldır</button>
-    <input type="file" id="fKam" accept="image/*" capture="environment" hidden>
-    <input type="file" id="fGal" accept="image/*" hidden>
   </div>
   <div class="grid2">
     <div><label>En (mm) <small>· isteğe bağlı</small></label><input id="fEn" type="number" inputmode="numeric" min="1"></div>
@@ -210,6 +211,7 @@
   <button id="aYukleUyg" hidden>📲 Telefona yükle</button>
   <button id="aPaylas">🔗 Uygulamayı paylaş</button>
   <button id="aArsiv">🗂 Kullanılanları göster</button>
+  <div class="info" style="margin:6px 2px 0">Sürüm 8</div>
   <button id="aYedek">⬇ Yedek al (dosya indir)</button>
   <button id="aYukle">⬆ Yedekten geri yükle</button>
   <input type="file" id="aDosya" accept="application/json,.json" hidden>
@@ -370,8 +372,8 @@ function fotoGoster(f) {
   formFoto = f; $("fFotoImg").hidden = !f; $("fFotoSil").hidden = !f;
   if (f) $("fFotoImg").src = f;
   $("fFotoImg").parentElement.classList.toggle("var", !!f);
-  $("fKamBtn").textContent = f ? "📷 Yeniden çek" : "📷 Fotoğraf çek";
-  $("fGalBtn").textContent = f ? "🖼 Başka seç" : "🖼 Galeriden seç";
+  $("fKamYazi").textContent = f ? "📷 Yeniden çek" : "📷 Fotoğraf çek";
+  $("fGalYazi").textContent = f ? "🖼 Başka seç" : "🖼 Galeriden seç";
 }
 // Kamera/galeri açılırken telefon sayfayı kapatabilir: formu taslak olarak sakla
 function taslakKaydet(fotoBekleniyor) {
@@ -381,12 +383,12 @@ function taslakKaydet(fotoBekleniyor) {
     yuzey: $("fYuz").value, adet: $("fAdet").value, raf: $("fRaf").value, not: $("fNot").value, foto: formFoto,
   }));
 }
-function fotoAc(inp) { taslakKaydet(true); inp.click(); }
-$("fKamBtn").onclick = () => fotoAc($("fKam"));
-$("fGalBtn").onclick = () => fotoAc($("fGal"));
+// Seçici açılmadan önce formu sakla (telefon uygulamayı yeniden başlatırsa geri gelsin)
+for (const inp of [$("fKam"), $("fGal")]) inp.addEventListener("click", () => { try { taslakKaydet(true); } catch {} });
 $("fFotoSil").onclick = () => fotoGoster(null);
 for (const inp of [$("fKam"), $("fGal")]) inp.onchange = async (e) => {
   const file = e.target.files && e.target.files[0]; if (!file) return;
+  if (file.type && !file.type.startsWith("image/")) { e.target.value = ""; return toast("Bu bir fotoğraf değil"); }
   toast("Fotoğraf hazırlanıyor…");
   try { fotoGoster(await kucult(file)); taslakKaydet(); toast("Fotoğraf eklendi"); }
   catch { toast("Bu fotoğraf açılamadı, başka biriyle dene"); }
