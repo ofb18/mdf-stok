@@ -36,9 +36,19 @@
   .ara { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
   .ara .t { font-weight: 600; font-size: 15px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
   .ara .t button { background: none; color: var(--acc); font-size: 14px; padding: 0; }
-  .ara .s3 { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
-  .ara select { padding: 11px 6px; font-size: 15px; }
-  .ara select.on { border-color: var(--acc); background: #fff7ed; color: #9a3412; }
+  .ara .fl { font-size: 12px; color: var(--muted); margin: 4px 0 2px; }
+  .ara .chips { padding: 2px 0 6px; }
+  .chip small { opacity: .7; margin-left: 3px; }
+  .seg button.yeni { border-style: dashed; color: var(--acc); background: transparent; }
+  .yon { margin-top: 6px; }
+  .yon li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 6px; font-size: 15px; }
+  .yon li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .yon li button { background: none; color: var(--danger); font-size: 16px; padding: 2px 6px; }
+  .yonEkle { display: flex; gap: 8px; margin-bottom: 4px; }
+  .yonEkle button { flex: none; padding: 0 16px; background: var(--acc); color: #fff; font-weight: 600; }
+  h3 { font-size: 15px; margin: 18px 0 4px; }
+  .mus { font-size: 17px; font-weight: 700; }
+  .mus.yok { color: var(--muted); font-weight: 500; }
   .chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px; scrollbar-width: none; }
   .chip { flex: none; background: var(--card); border: 1px solid var(--line); color: var(--text);
     font-size: 14px; padding: 6px 12px; border-radius: 999px; }
@@ -100,7 +110,7 @@
   .toast { position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); background: #1c1917; color: #fff;
     padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 50; opacity: 0; transition: opacity .2s; pointer-events: none; }
   .toast.on { opacity: 1; }
-  .set button:not(.ghost) { display: block; width: 100%; text-align: left; padding: 14px; margin-top: 8px; background: var(--bg);
+  .set > button:not(.ghost) { display: block; width: 100%; text-align: left; padding: 14px; margin-top: 8px; background: var(--bg);
     border: 1px solid var(--line); color: var(--text); font-size: 16px; }
   .stat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
   .stat div { background: var(--bg); border-radius: 12px; padding: 10px; text-align: center; }
@@ -121,11 +131,9 @@
 
   <div class="ara">
     <div class="t"><span>Ara</span><button id="araTemizle" hidden>Temizle ✕</button></div>
-    <div class="s3">
-      <select id="aMus" aria-label="Müşteri"></select>
-      <select id="aKal" aria-label="Kalınlık"></select>
-      <select id="aCins" aria-label="Cins"></select>
-    </div>
+    <div class="fl">Müşteri</div><div class="chips" id="cMus"></div>
+    <div class="fl">Kalınlık</div><div class="chips" id="cKal"></div>
+    <div class="fl">Cins</div><div class="chips" id="cCins"></div>
   </div>
   <div class="chips" id="chips"></div>
   <div class="info" id="info"></div>
@@ -144,20 +152,13 @@
     <button type="button" class="ghost" id="fFotoSil" hidden>Fotoğrafı kaldır</button>
   </div>
   <label>Müşteri</label>
-  <input id="fMus" placeholder="Ör. Ahmet Usta" list="musList" autocomplete="off">
-  <datalist id="musList"></datalist>
+  <div class="seg" id="fMus"></div>
   <label>Kalınlık (mm)</label>
   <div class="seg" id="fKal"></div>
   <label>Cins</label>
   <div class="seg" id="fMal"></div>
-  <div class="grid2">
-    <div><label>Yüzey / renk</label><input id="fYuz" placeholder="Ham, Beyaz…" list="yuzList"></div>
-    <div><label>Adet</label><input id="fAdet" type="number" inputmode="numeric" min="1" value="1"></div>
-  </div>
-  <datalist id="yuzList"><option>Ham</option><option>Beyaz</option><option>Siyah</option><option>Ceviz</option><option>Meşe</option><option>Antrasit</option></datalist>
-  <label>Raf / konum</label>
-  <input id="fRaf" placeholder="Ör. Arka duvar, Raf 2" list="rafList">
-  <datalist id="rafList"></datalist>
+  <label>Lokasyon</label>
+  <div class="seg" id="fLok"></div>
   <label>Not</label>
   <input id="fNot" placeholder="İsteğe bağlı">
   <div class="acts"><button type="submit" class="pri" id="fKaydet">Kaydet</button></div>
@@ -183,7 +184,13 @@
   <button id="aYukleUyg" hidden>📲 Telefona yükle</button>
   <button id="aPaylas">🔗 Uygulamayı paylaş</button>
   <button id="aArsiv">🗂 Kullanılanları göster</button>
-  <div class="info" style="margin:6px 2px 0">Sürüm 10</div>
+  <h3>👤 Müşteriler</h3>
+  <ul class="yon" id="yMus"></ul>
+  <form class="yonEkle" data-liste="musteri"><input placeholder="Yeni müşteri adı" autocomplete="off" required><button>Ekle</button></form>
+  <h3>📍 Lokasyonlar</h3>
+  <ul class="yon" id="yLok"></ul>
+  <form class="yonEkle" data-liste="lokasyon"><input placeholder="Yeni lokasyon (ör. Raf 2)" autocomplete="off" required><button>Ekle</button></form>
+  <div class="info" style="margin:6px 2px 0">Sürüm 11</div>
   <button id="aYedek">⬇ Yedek al (dosya indir)</button>
   <button id="aYukle">⬆ Yedekten geri yükle</button>
   <input type="file" id="aDosya" accept="application/json,.json" hidden>
@@ -223,6 +230,19 @@ const sil = (id) => new Promise((ok) => { const r = tx("readwrite").delete(id); 
 // ---------- Durum ----------
 let parcalar = [];
 const filtre = { mus: "", kal: "", cins: "" };   // Ara kutusu
+
+// Ayarlardan yönetilen seçim listeleri (müşteri, lokasyon)
+function listeAl(ad) { return JSON.parse(localStorage.getItem("mdf-liste-" + ad) || "null"); }
+function listeYaz(ad, l) { localStorage.setItem("mdf-liste-" + ad, JSON.stringify([...new Set(l)].sort((a, b) => a.localeCompare(b, "tr")))); }
+function liste(ad) {
+  let l = listeAl(ad);
+  if (!l) { // ilk açılış: mevcut parçalardaki değerlerle başlat
+    l = parcalar.map((p) => ad === "musteri" ? p.musteri : p.raf).filter(Boolean);
+    if (parcalar.length || l.length) listeYaz(ad, l);
+    l = listeAl(ad) || [];
+  }
+  return l;
+}
 let arsivModu = false;   // kullanılanları göster
 let aktif = null;        // detayda açık parça
 let duzenlenen = null;   // formda düzenlenen parça
@@ -246,21 +266,23 @@ function toast(t, sure = 1800) {
 // ---------- Liste ----------
 function ciz() {
   const stok = parcalar.filter((p) => p.durum !== "kullanildi");
-  $("ozet").textContent = `${stok.reduce((s, p) => s + (p.adet || 1), 0)} parça`;
+  $("ozet").textContent = `${stok.length} parça`;
 
   $("chips").innerHTML = arsivModu ? `<button class="chip on" data-arsiv>🗂 Kullanılanlar · kapat ✕</button>` : "";
 
   let list = arsivModu ? parcalar.filter((p) => p.durum === "kullanildi") : stok;
-  // Ara kutusundaki seçenekler: listedeki parçalarda olanlar
-  const secenek = (id, bos, degerler, yazi = (v) => v) => {
-    const el = $(id), sec = filtre[id === "aMus" ? "mus" : id === "aKal" ? "kal" : "cins"];
-    el.innerHTML = `<option value="">${bos}</option>` + degerler.map((v) => `<option value="${esc(v)}"${String(v) === sec ? " selected" : ""}>${esc(yazi(v))}</option>`).join("");
-    el.classList.toggle("on", !!sec);
+  // Ara çipleri: listedeki parçalarda olan değerler ve sayıları
+  const cipler = (id, anahtar, alan, sirala, yazi = (v) => v) => {
+    const say = new Map();
+    for (const p of list) { const v = alan(p); if (v !== undefined && v !== null && v !== "") say.set(String(v), (say.get(String(v)) || 0) + 1); }
+    const sec = filtre[anahtar];
+    $(id).innerHTML = `<button class="chip ${sec ? "" : "on"}" data-f="${anahtar}" data-v="">Tümü</button>` +
+      [...say.keys()].sort(sirala).map((v) => `<button class="chip ${v === sec ? "on" : ""}" data-f="${anahtar}" data-v="${esc(v)}">${esc(yazi(v))}<small>${say.get(v)}</small></button>`).join("");
   };
-  const tekil = (f) => [...new Set(list.map(f).filter((v) => v !== undefined && v !== null && v !== ""))];
-  secenek("aMus", "Müşteri", tekil((p) => p.musteri).sort((a, b) => a.localeCompare(b, "tr")));
-  secenek("aKal", "Kalınlık", tekil((p) => p.kalinlik).sort((a, b) => a - b), (v) => v + " mm");
-  secenek("aCins", "Cins", tekil((p) => p.malzeme).sort((a, b) => a.localeCompare(b, "tr")));
+  const tr = (a, b) => a.localeCompare(b, "tr");
+  cipler("cMus", "mus", (p) => p.musteri, tr);
+  cipler("cKal", "kal", (p) => p.kalinlik, (a, b) => a - b, (v) => v + " mm");
+  cipler("cCins", "cins", (p) => p.malzeme, tr);
   const aktifFiltre = filtre.mus || filtre.kal || filtre.cins;
   $("araTemizle").hidden = !aktifFiltre;
 
@@ -278,12 +300,10 @@ function ciz() {
     return `<li class="p" data-id="${p.id}">
       <div class="th">${p.foto ? `<img src="${p.foto}" alt="">` : `<span style="font-size:26px;opacity:.5">📷</span>`}</div>
       <div class="body">
-        <div class="l1"><span class="olcu">${esc(p.kod)}</span><span class="kod" style="font-weight:400;color:var(--muted)">${p.kalinlik} mm</span></div>
-        ${p.musteri ? `<div class="meta" style="color:var(--text)">👤 ${esc(p.musteri)}</div>` : ""}
-        <div class="meta">${esc(p.malzeme)}${p.yuzey ? " · " + esc(p.yuzey) : ""}${p.raf ? " · 📍" + esc(p.raf) : ""}</div>
+        <div class="l1"><span class="mus ${p.musteri ? "" : "yok"}">👤 ${p.musteri ? esc(p.musteri) : "Müşteri yok"}</span></div>
+        <div class="meta"><b style="color:var(--text)">${p.kalinlik} mm ${esc(p.malzeme)}</b>${p.raf ? " · 📍" + esc(p.raf) : ""} · ${esc(p.kod)}</div>
         ${p.not ? `<div class="meta">${esc(p.not)}</div>` : ""}
       </div>
-      ${(p.adet || 1) > 1 ? `<div class="adet">×${p.adet}</div>` : ""}
     </li>`;
   }).join("");
 }
@@ -299,18 +319,34 @@ function segDeger(el) { return el.querySelector("button.on")?.dataset.v; }
 [$("fKal"), $("fMal")].forEach((el) => el.addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (b) segSec(el, b.dataset.v);
 }));
+// Müşteri / lokasyon: listeden seç (tekrar dokununca seçim kalkar), "+ Yeni" ile listeye ekle
+function secimKur(el, ad, secili) {
+  const l = liste(ad);
+  if (secili && !l.includes(secili)) l.push(secili);
+  el.innerHTML = l.map((v) => `<button type="button" data-v="${esc(v)}">${esc(v)}</button>`).join("") +
+    `<button type="button" class="yeni" data-yeni>+ Yeni</button>`;
+  segSec(el, secili || "");
+}
+for (const [id, ad, soru] of [["fMus", "musteri", "Yeni müşteri adı:"], ["fLok", "lokasyon", "Yeni lokasyon:"]]) {
+  $(id).addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.hasAttribute("data-yeni")) {
+      const ad_ = (prompt(soru) || "").trim(); if (!ad_) return;
+      listeYaz(ad, [...liste(ad), ad_]); secimKur($(id), ad, ad_); return;
+    }
+    segSec($(id), b.classList.contains("on") ? "" : b.dataset.v);
+  });
+}
 
 function formAc(p) {
   duzenlenen = p || null;
   const son = JSON.parse(localStorage.getItem("mdf-son") || "{}");
-  const v = p || { kalinlik: son.kalinlik || 18, malzeme: son.malzeme || "MDF", musteri: son.musteri || "", yuzey: son.yuzey || "Ham", raf: son.raf || "", adet: 1 };
+  const v = p || { kalinlik: son.kalinlik || 18, malzeme: son.malzeme || "MDF", musteri: son.musteri || "", raf: son.raf || "" };
   $("fBaslik").textContent = p ? `${p.kod} düzenle` : "Parça ekle";
   segSec($("fKal"), v.kalinlik); segSec($("fMal"), v.malzeme);
-  $("fMus").value = v.musteri || "";
-  $("musList").innerHTML = [...new Set(parcalar.map((x) => x.musteri).filter(Boolean))].map((m) => `<option>${esc(m)}</option>`).join("");
-  $("fYuz").value = v.yuzey || ""; $("fAdet").value = v.adet || 1; $("fRaf").value = v.raf || ""; $("fNot").value = v.not || "";
+  secimKur($("fMus"), "musteri", v.musteri); secimKur($("fLok"), "lokasyon", v.raf);
+  $("fNot").value = v.not || "";
   fotoGoster(v.foto || null);
-  $("rafList").innerHTML = [...new Set(parcalar.map((x) => x.raf).filter(Boolean))].map((r) => `<option>${esc(r)}</option>`).join("");
   $("dForm").showModal();
 }
 function fotoGoster(f) {
@@ -325,7 +361,7 @@ function taslakKaydet(fotoBekleniyor) {
   localStorage.setItem("mdf-taslak", JSON.stringify({ fotoBekleniyor: !!fotoBekleniyor,
     id: duzenlenen?.id || null,
     kalinlik: segDeger($("fKal")), malzeme: segDeger($("fMal")),
-    musteri: $("fMus").value, yuzey: $("fYuz").value, adet: $("fAdet").value, raf: $("fRaf").value, not: $("fNot").value, foto: formFoto,
+    musteri: segDeger($("fMus")) || "", raf: segDeger($("fLok")) || "", not: $("fNot").value, foto: formFoto,
   }));
 }
 // Seçici açılmadan önce formu sakla (telefon uygulamayı yeniden başlatırsa geri gelsin)
@@ -363,12 +399,11 @@ $("form").onsubmit = async (e) => {
   if (!kal) return toast("Kalınlık seç");
   const p = Object.assign(duzenlenen || { id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()), kod: yeniKod(), eklendi: Date.now(), durum: "stok" }, {
     kalinlik: kal, malzeme: mal || "MDF",
-    musteri: $("fMus").value.trim(), yuzey: $("fYuz").value.trim(), adet: Math.max(1, +$("fAdet").value || 1),
-    raf: $("fRaf").value.trim(), not: $("fNot").value.trim(), foto: formFoto,
+    musteri: segDeger($("fMus")) || "", raf: segDeger($("fLok")) || "", not: $("fNot").value.trim(), foto: formFoto,
   });
   await yaz(p);
   localStorage.removeItem("mdf-taslak");
-  localStorage.setItem("mdf-son", JSON.stringify({ kalinlik: kal, malzeme: p.malzeme, musteri: p.musteri, yuzey: p.yuzey, raf: p.raf }));
+  localStorage.setItem("mdf-son", JSON.stringify({ kalinlik: kal, malzeme: p.malzeme, musteri: p.musteri, raf: p.raf }));
   $("dForm").close();
   toast(duzenlenen ? "Güncellendi" : `${p.kod} eklendi — parçaya yaz`);
   await yenile();
@@ -385,21 +420,19 @@ function detayAc(p) {
     <table class="kv">
       <tr><td>Kalınlık</td><td>${p.kalinlik} mm</td></tr>
       ${p.musteri ? `<tr><td>Müşteri</td><td><b>${esc(p.musteri)}</b></td></tr>` : ""}
-      <tr><td>Cins</td><td>${esc(p.malzeme)}${p.yuzey ? " · " + esc(p.yuzey) : ""}</td></tr>
-      <tr><td>Adet</td><td>${p.adet || 1}</td></tr>
-      ${p.raf ? `<tr><td>Konum</td><td>${esc(p.raf)}</td></tr>` : ""}
+      <tr><td>Cins</td><td>${esc(p.malzeme)}</td></tr>
+      ${p.raf ? `<tr><td>Lokasyon</td><td>${esc(p.raf)}</td></tr>` : ""}
       ${p.not ? `<tr><td>Not</td><td>${esc(p.not)}</td></tr>` : ""}
       <tr><td>Eklendi</td><td>${tarih(p.eklendi)}</td></tr>
       ${p.durum === "kullanildi" ? `<tr><td>Kullanıldı</td><td>${tarih(p.kullanildi)}</td></tr>` : ""}
     </table>`;
   const arsivde = p.durum === "kullanildi";
-  $("dBitti").textContent = arsivde ? "↩ Stoğa geri al" : ((p.adet || 1) > 1 ? "✔ 1 adet kullanıldı" : "✔ Kullanıldı");
+  $("dBitti").textContent = arsivde ? "↩ Stoğa geri al" : "✔ Kullanıldı";
   $("dDetay").showModal();
 }
 
 async function kullanildi(p) {
-  if ((p.adet || 1) > 1) { p.adet--; await yaz(p); toast(`1 adet düştü, kalan ${p.adet}`); }
-  else { p.durum = "kullanildi"; p.kullanildi = Date.now(); await yaz(p); toast(`${p.kod} kullanıldı olarak işaretlendi`); }
+  { p.durum = "kullanildi"; p.kullanildi = Date.now(); await yaz(p); toast(`${p.kod} kullanıldı olarak işaretlendi`); }
 }
 
 $("dDuzenle").onclick = () => { $("dDetay").close(); formAc(aktif); };
@@ -418,11 +451,29 @@ $("ayarBtn").onclick = () => {
   const stok = parcalar.filter((p) => p.durum !== "kullanildi");
   const kul = parcalar.filter((p) => p.durum === "kullanildi");
   $("stat").innerHTML = `<div><b>${stok.length}</b><span>stok kaydı</span></div>
-    <div><b>${stok.reduce((s, p) => s + (p.adet || 1), 0)}</b><span>toplam adet</span></div>
+    <div><b>${new Set(stok.map((p) => p.musteri).filter(Boolean)).size}</b><span>müşteri</span></div>
     <div><b>${kul.length}</b><span>kullanıldı</span></div>`;
   $("aArsiv").textContent = arsivModu ? "📦 Stoğa dön" : "🗂 Kullanılanları göster";
   $("dAyar").showModal();
 };
+function yonCiz() {
+  for (const [id, ad] of [["yMus", "musteri"], ["yLok", "lokasyon"]]) {
+    const l = liste(ad);
+    $(id).innerHTML = l.length ? l.map((v) => `<li><span>${esc(v)}</span><button type="button" data-sil="${esc(v)}" data-ad="${ad}" aria-label="Sil">✕</button></li>`).join("")
+      : `<div class="info">Henüz yok.</div>`;
+  }
+}
+$("ayarBtn").addEventListener("click", yonCiz);
+for (const id of ["yMus", "yLok"]) $(id).onclick = (e) => {
+  const b = e.target.closest("[data-sil]"); if (!b) return;
+  if (!confirm(`"${b.dataset.sil}" listeden silinsin mi? (Parçalardaki kayıt değişmez)`)) return;
+  listeYaz(b.dataset.ad, liste(b.dataset.ad).filter((v) => v !== b.dataset.sil)); yonCiz();
+};
+document.querySelectorAll(".yonEkle").forEach((f) => f.onsubmit = (e) => {
+  e.preventDefault();
+  const inp = f.querySelector("input"), v = inp.value.trim(); if (!v) return;
+  listeYaz(f.dataset.liste, [...liste(f.dataset.liste), v]); inp.value = ""; yonCiz(); toast("Eklendi");
+});
 $("aArsiv").onclick = () => { arsivModu = !arsivModu; $("dAyar").close(); ciz(); };
 $("aYedek").onclick = () => {
   const veri = { uygulama: "mdf-stok", surum: 1, tarih: new Date().toISOString(), sayac: localStorage.getItem("mdf-sayac"), parcalar };
@@ -455,9 +506,10 @@ $("chips").onclick = (e) => {
   ciz();
 };
 segKur($("fKal"), KALINLIKLAR);
-$("aMus").onchange = (e) => { filtre.mus = e.target.value; ciz(); };
-$("aKal").onchange = (e) => { filtre.kal = e.target.value; ciz(); };
-$("aCins").onchange = (e) => { filtre.cins = e.target.value; ciz(); };
+document.querySelector(".ara").addEventListener("click", (e) => {
+  const b = e.target.closest(".chip[data-f]"); if (!b) return;
+  const f = b.dataset.f; filtre[f] = filtre[f] === b.dataset.v ? "" : b.dataset.v; ciz();
+});
 $("araTemizle").onclick = () => { filtre.mus = filtre.kal = filtre.cins = ""; ciz(); };
 segKur($("fMal"), MALZEMELER);
 
@@ -496,8 +548,8 @@ function taslakGeriYukle() {
   const t = JSON.parse(localStorage.getItem("mdf-taslak") || "null"); if (!t) return;
   const asil = t.id ? parcalar.find((p) => p.id === t.id) : null;
   formAc(asil || undefined);
-  $("fMus").value = t.musteri || ""; $("fYuz").value = t.yuzey; $("fAdet").value = t.adet;
-  $("fRaf").value = t.raf; $("fNot").value = t.not;
+  secimKur($("fMus"), "musteri", t.musteri); secimKur($("fLok"), "lokasyon", t.raf);
+  $("fNot").value = t.not || "";
   if (t.kalinlik) segSec($("fKal"), t.kalinlik); if (t.malzeme) segSec($("fMal"), t.malzeme);
   fotoGoster(t.foto);
   if (t.fotoBekleniyor && !t.foto) {
@@ -521,7 +573,19 @@ async function paylasimiAl() {
 }
 
 dbAc().then(yenile).then(paylasimiAl).then((geldi) => geldi || taslakGeriYukle()).catch(() => $("ozet").textContent = "Depolama açılamadı (gizli sekme olabilir)");
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").then((reg) => {
+    // Uygulamaya her dönüşte yeni sürüm var mı bak
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
+  });
+  // Yeni sürüm devreye girince bir kez yenile (form açıkken bekle)
+  let yenilendi = false; const ilkKurulum = !navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (yenilendi) return; yenilendi = true;
+    const bekle = () => ($("dForm").open ? setTimeout(bekle, 3000) : location.reload());
+    if (!ilkKurulum) bekle();
+  });
+}
 </script>
 </body>
 </html>

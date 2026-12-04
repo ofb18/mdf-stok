@@ -1,5 +1,5 @@
 // Uygulama dosyalarını önbelleğe alır: atölyede internet yokken de açılır.
-const CACHE = "mdf-v10";
+const CACHE = "mdf-v11";
 const PAYLASIM = "paylasim-mdf"; // galeriden "Paylaş → MDF Stok" ile gelen fotoğraf
 const SHELL = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "icon-180.png"];
 
@@ -26,7 +26,8 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then((res) => {
+  // no-cache: tarayıcının kendi önbelleği yerine her seferinde sunucuya sor (yeni sürüm hemen gelsin)
+  e.respondWith(fetch(e.request, { cache: "no-cache" }).then((res) => {
     const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return res;
   }).catch(() => caches.match(e.request, { ignoreSearch: true })));
 });
