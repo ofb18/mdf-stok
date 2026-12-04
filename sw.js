@@ -1,5 +1,5 @@
 // Uygulama dosyalarını önbelleğe alır: atölyede internet yokken de açılır.
-const CACHE = "mdf-v6";
+const CACHE = "mdf-v7";
 const PAYLASIM = "paylasim-mdf"; // galeriden "Paylaş → MDF Stok" ile gelen fotoğraf
 const SHELL = ["./", "index.html", "manifest.json", "icon-192.png", "icon-512.png", "icon-180.png"];
 
@@ -25,7 +25,15 @@ self.addEventListener("fetch", (e) => {
     })());
     return;
   }
-  if (e.request.method !== "GET" || url.origin !== location.origin) return;
+  if (e.request.method !== "GET") return;
+  // Firebase kütüphaneleri (sürümlü, değişmez): önce önbellek
+  if (url.hostname === "www.gstatic.com" && url.pathname.startsWith("/firebasejs/")) {
+    e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request).then((res) => {
+      const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return res;
+    })));
+    return;
+  }
+  if (url.origin !== location.origin) return;
   e.respondWith(fetch(e.request).then((res) => {
     const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return res;
   }).catch(() => caches.match(e.request, { ignoreSearch: true })));

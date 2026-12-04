@@ -100,13 +100,28 @@
   .toast { position: fixed; left: 50%; bottom: 100px; transform: translateX(-50%); background: #1c1917; color: #fff;
     padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 50; opacity: 0; transition: opacity .2s; pointer-events: none; }
   .toast.on { opacity: 1; }
-  .set button:not(.ghost) { display: block; width: 100%; text-align: left; padding: 14px; margin-top: 8px; background: var(--bg);
+  .set > button:not(.ghost) { display: block; width: 100%; text-align: left; padding: 14px; margin-top: 8px; background: var(--bg);
     border: 1px solid var(--line); color: var(--text); font-size: 16px; }
   .stat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
   .stat div { background: var(--bg); border-radius: 12px; padding: 10px; text-align: center; }
   .stat b { display: block; font-size: 20px; }
   ol.steps { padding-left: 22px; font-size: 16px; line-height: 1.6; }
   .stat span { font-size: 12px; color: var(--muted); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); margin-right: 4px; }
+  .dot.on { background: var(--ok); }
+  .err { color: var(--danger); font-size: 14px; min-height: 18px; margin-top: 8px; }
+  .err.ok { color: var(--ok); }
+  .gbtn { width: 100%; padding: 14px; font-size: 16px; font-weight: 600; background: var(--card); color: var(--text); border: 1px solid var(--line); margin-top: 12px; }
+  .pbtn { width: 100%; padding: 14px; font-size: 16px; font-weight: 600; background: var(--acc); color: #fff; margin-top: 10px; }
+  .lnk { background: none; color: var(--acc); padding: 8px 0; font-size: 14px; }
+  .or { text-align: center; color: var(--muted); font-size: 13px; margin: 14px 0 0; }
+  h3 { font-size: 15px; margin: 18px 0 4px; }
+  #uyeler { margin-top: 6px; }
+  #uyeler li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 6px; font-size: 14px; }
+  #uyeler li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  #uyeler li button { background: none; color: var(--danger); font-size: 16px; padding: 2px 6px; }
+  .davet { display: flex; gap: 8px; }
+  .davet button { flex: none; padding: 0 16px; background: var(--acc); color: #fff; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -146,7 +161,7 @@
     <button type="button" class="btn2" id="fGalBtn">🖼 Galeriden seç</button>
     <button type="button" class="ghost" id="fFotoSil" hidden>Fotoğrafı kaldır</button>
     <input type="file" id="fKam" accept="image/*" capture="environment" hidden>
-    <input type="file" id="fGal" accept="image/*" hidden>
+    <input type="file" id="fGal" hidden>
   </div>
   <div class="grid2">
     <div><label>En (mm) <small>· isteğe bağlı</small></label><input id="fEn" type="number" inputmode="numeric" min="1"></div>
@@ -207,13 +222,22 @@
 <dialog id="dAyar"><div class="sheet set">
   <h2><span>Ayarlar</span><button type="button" class="ghost" data-close>✕</button></h2>
   <div class="stat" id="stat"></div>
+  <h3>👥 Ortak kullananlar</h3>
+  <div class="info" style="margin:0">Eklediğin kişiler aynı stoğu görür ve değiştirir.</div>
+  <ul id="uyeler"></ul>
+  <form class="davet" id="davetForm">
+    <input id="davetEmail" type="email" placeholder="ornek@gmail.com" autocomplete="off" required>
+    <button type="submit">Ekle</button>
+  </form>
+  <div class="err" id="davetMsg"></div>
   <button id="aYukleUyg" hidden>📲 Telefona yükle</button>
   <button id="aPaylas">🔗 Uygulamayı paylaş</button>
   <button id="aArsiv">🗂 Kullanılanları göster</button>
   <button id="aYedek">⬇ Yedek al (dosya indir)</button>
   <button id="aYukle">⬆ Yedekten geri yükle</button>
   <input type="file" id="aDosya" accept="application/json,.json" hidden>
-  <div class="info" style="margin-top:12px">Veriler bu telefonda saklanır. Telefon değiştirirken ya da ara sıra yedek al.</div>
+  <button id="aCikis">🚪 Çıkış yap <small id="aKim" style="color:var(--muted)"></small></button>
+  <div class="info" style="margin-top:12px">Veriler internette saklanır ve ortak kullananlarla anında eşitlenir. İnternet yokken de çalışır, bağlanınca gönderilir.</div>
 </div></dialog>
 
 <!-- Telefona yükleme tarifi (tarayıcı otomatik kurulum sunmazsa) -->
@@ -221,6 +245,32 @@
   <h2><span>📲 Telefona yükle</span><button type="button" class="ghost" data-close>✕</button></h2>
   <div id="kurulumAdim"></div>
   <div class="acts"><button class="pri" data-close>Tamam</button></div>
+</div></dialog>
+
+<!-- Giriş -->
+<dialog id="dGiris"><div class="sheet">
+  <h2><span>MDF Stok'a giriş</span></h2>
+  <div class="info">Atölyedeki herkes aynı stoğu görsün diye giriş gerekiyor.</div>
+  <button class="gbtn" id="googleBtn">G&nbsp; Google ile giriş yap</button>
+  <div class="or">ya da e-posta ile</div>
+  <form id="emailForm">
+    <label>E-posta</label><input id="gEmail" type="email" autocomplete="email" required>
+    <label>Şifre</label><input id="gSifre" type="password" autocomplete="current-password" minlength="6" required>
+    <button class="pbtn" id="gGonder" type="submit">Giriş yap</button>
+  </form>
+  <div class="err" id="gHata"></div>
+  <button class="lnk" id="gMod">Hesabın yok mu? Hesap oluştur</button>
+  <button class="lnk" id="gUnuttum" style="float:right">Şifremi unuttum</button>
+</div></dialog>
+
+<!-- E-posta doğrulama -->
+<dialog id="dDogrula"><div class="sheet">
+  <h2><span>E-postanı doğrula</span></h2>
+  <div class="info"><b id="dogEmail"></b> adresine bir link gönderdik. Linke tıkla, sonra aşağıdaki düğmeye bas.</div>
+  <button class="pbtn" id="dogTamam">Doğruladım</button>
+  <button class="gbtn" id="dogTekrar">Linki tekrar gönder</button>
+  <div class="err" id="dogHata"></div>
+  <button class="lnk" id="dogCikis">Çıkış yap</button>
 </div></dialog>
 
 <div class="toast" id="toast"></div>
@@ -243,8 +293,23 @@ function dbAc() {
 }
 function tx(mod) { return db.transaction("parcalar", mod).objectStore("parcalar"); }
 const tumu = () => new Promise((ok) => { const r = tx("readonly").getAll(); r.onsuccess = () => ok(r.result); });
-const yaz = (p) => new Promise((ok) => { const r = tx("readwrite").put(p); r.onsuccess = () => ok(); });
-const sil = (id) => new Promise((ok) => { const r = tx("readwrite").delete(id); r.onsuccess = () => ok(); });
+const yerelYaz = (p) => new Promise((ok) => { const r = tx("readwrite").put(p); r.onsuccess = () => ok(); });
+
+// ---------- Bulut (ortak kullanım, market uygulamasıyla aynı Firebase projesi) ----------
+const firebaseConfig = {
+  apiKey: "AIzaSyCt6eb5iC-psK7xeETvEdYHKocBiIxzH-A",
+  authDomain: "market-listesi-a9bec.firebaseapp.com",
+  projectId: "market-listesi-a9bec",
+  storageBucket: "market-listesi-a9bec.firebasestorage.app",
+  messagingSenderId: "878247676646",
+  appId: "1:878247676646:web:774895ff6c717b11348927"
+};
+let fb = null, kullanici = null, atolyeId = localStorage.getItem("mdf-atolye") || "", atolye = null, abonelik = [];
+const temiz = (o) => JSON.parse(JSON.stringify(o)); // Firestore undefined kabul etmez
+// Değişiklik beklemeden gönderilir (internet yoksa telefonda sırada bekler)
+const yaz = async (p) => { const { fs } = fb; fs.setDoc(fs.doc(fb.db, "atolyeler", atolyeId, "parcalar", p.id), temiz(p)).catch(bulutHata); };
+const sil = async (id) => { const { fs } = fb; fs.deleteDoc(fs.doc(fb.db, "atolyeler", atolyeId, "parcalar", id)).catch(bulutHata); };
+function bulutHata(e) { console.error(e); toast(e.code === "permission-denied" ? "Yetki yok (Firestore kuralları)" : "Kaydedilemedi: " + (e.code || e.message), 4000); }
 
 // ---------- Durum ----------
 let parcalar = [];
@@ -253,9 +318,11 @@ let arsivModu = false;   // kullanılanları göster
 let aktif = null;        // detayda açık parça
 let duzenlenen = null;   // formda düzenlenen parça
 let formFoto = null;
+let durum = { on: false, yazi: "Bağlanıyor" };
 
 function yeniKod() {
-  const n = (parseInt(localStorage.getItem("mdf-sayac") || "0", 10) || 0) + 1;
+  const enBuyuk = Math.max(0, ...parcalar.map((p) => parseInt(String(p.kod || "").replace(/\D/g, ""), 10) || 0));
+  const n = Math.max(enBuyuk, parseInt(localStorage.getItem("mdf-sayac") || "0", 10) || 0) + 1;
   localStorage.setItem("mdf-sayac", n);
   return "P-" + String(n).padStart(3, "0");
 }
@@ -293,7 +360,7 @@ function sigar(p, a, b) {
 // ---------- Liste ----------
 function ciz() {
   const stok = parcalar.filter((p) => p.durum !== "kullanildi");
-  $("ozet").textContent = `${stok.reduce((s, p) => s + (p.adet || 1), 0)} parça · ${fmt(stok.reduce((s, p) => s + m2(p), 0))} m²`;
+  $("ozet").innerHTML = `<span class="dot ${durum.on ? "on" : ""}"></span>${esc(durum.yazi)} · ${stok.reduce((s, p) => s + (p.adet || 1), 0)} parça · ${fmt(stok.reduce((s, p) => s + m2(p), 0))} m²`;
 
   // Kalınlık çipleri (stokta olanlar)
   const kals = [...new Set(stok.map((p) => p.kalinlik))].sort((a, b) => a - b);
@@ -339,7 +406,7 @@ function ciz() {
   }).join("");
 }
 
-async function yenile() { parcalar = await tumu(); ciz(); }
+async function yenile() { ciz(); }
 
 // ---------- Form ----------
 function segKur(el, degerler, etiket = (v) => v) {
@@ -387,6 +454,7 @@ $("fGalBtn").onclick = () => fotoAc($("fGal"));
 $("fFotoSil").onclick = () => fotoGoster(null);
 for (const inp of [$("fKam"), $("fGal")]) inp.onchange = async (e) => {
   const file = e.target.files && e.target.files[0]; if (!file) return;
+  if (file.type && !file.type.startsWith("image/")) { e.target.value = ""; return toast("Bu bir fotoğraf değil"); }
   toast("Fotoğraf hazırlanıyor…");
   try { fotoGoster(await kucult(file)); taslakKaydet(); toast("Fotoğraf eklendi"); }
   catch { toast("Bu fotoğraf açılamadı, başka biriyle dene"); }
@@ -596,7 +664,171 @@ async function paylasimiAl() {
   } catch { toast("Paylaşılan fotoğraf açılamadı"); return false; }
 }
 
-dbAc().then(yenile).then(paylasimiAl).then((geldi) => geldi || taslakGeriYukle()).catch(() => $("ozet").textContent = "Depolama açılamadı (gizli sekme olabilir)");
+// ---------- Giriş ve atölye ----------
+const AUTH_HATA = {
+  "auth/invalid-credential": "E-posta ya da şifre yanlış.",
+  "auth/wrong-password": "E-posta ya da şifre yanlış.",
+  "auth/user-not-found": "Bu e-postayla hesap yok. \"Hesap oluştur\"u seç.",
+  "auth/email-already-in-use": "Bu e-postayla zaten hesap var. Giriş yap (Google ile açtıysan Google ile gir).",
+  "auth/weak-password": "Şifre en az 6 karakter olmalı.",
+  "auth/invalid-email": "E-posta adresi geçersiz.",
+  "auth/network-request-failed": "İnternet bağlantısı yok.",
+  "auth/too-many-requests": "Çok fazla deneme yapıldı. Biraz sonra tekrar dene.",
+  "auth/account-exists-with-different-credential": "Bu e-posta başka bir yöntemle kayıtlı. O yöntemle giriş yap.",
+};
+const SESSIZ = ["auth/popup-closed-by-user", "auth/cancelled-popup-request", "auth/user-cancelled"];
+const authMesaj = (e) => SESSIZ.includes(e?.code) ? "" : (AUTH_HATA[e?.code] || "Bir sorun çıktı: " + (e?.code || e?.message));
+function durumYaz(on, yazi) { durum = { on, yazi }; ciz(); }
+function pencere(id) {
+  for (const d of ["dGiris", "dDogrula"]) if (d !== id && $(d).open) $(d).close();
+  if (id && !$(id).open) $(id).showModal();
+}
+// Giriş pencereleri kapatılamaz (Esc ile de)
+for (const d of ["dGiris", "dDogrula"]) $(d).addEventListener("cancel", (e) => e.preventDefault());
+
+async function firebaseYukle() {
+  const base = "https://www.gstatic.com/firebasejs/11.0.2/";
+  const [appM, A, fs] = await Promise.all([import(base + "firebase-app.js"), import(base + "firebase-auth.js"), import(base + "firebase-firestore.js")]);
+  const app = appM.initializeApp(firebaseConfig);
+  const auth = A.getAuth(app); auth.languageCode = "tr";
+  const db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) });
+  return { A, auth, fs, db };
+}
+
+function dinlemeyiBirak() { abonelik.forEach((u) => u()); abonelik = []; atolye = null; parcalar = []; ciz(); }
+
+async function kullaniciDegisti(u) {
+  dinlemeyiBirak();
+  kullanici = u;
+  if (!u) { durumYaz(false, "Giriş yapılmadı"); pencere("dGiris"); return; }
+  if (!u.emailVerified) { durumYaz(false, "E-posta doğrulanmadı"); $("dogEmail").textContent = u.email; pencere("dDogrula"); return; }
+  pencere(null);
+  try { await atolyeAc(); }
+  catch (e) { console.error(e); durumYaz(false, e.code === "permission-denied" ? "Yetki yok: Firestore kuralları eksik" : "Açılamadı: " + (e.code || e.message)); }
+}
+
+// Üyesi olduğun atölyeyi bul (davet edildiysen onu), yoksa yenisini aç
+async function atolyeAc() {
+  const { fs, db } = fb;
+  durumYaz(false, "Açılıyor");
+  const snap = await fs.getDocs(fs.query(fs.collection(db, "atolyeler"), fs.where("uyeler", "array-contains", kullanici.email)));
+  const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  let secilen = list.find((a) => a.id === atolyeId) || list.find((a) => a.sahip !== kullanici.uid) || list[0];
+  if (!secilen) {
+    const ref = fs.doc(fs.collection(db, "atolyeler"));
+    secilen = { id: ref.id, sahip: kullanici.uid, sahipEmail: kullanici.email, uyeler: [kullanici.email] };
+    await fs.setDoc(ref, { sahip: secilen.sahip, sahipEmail: secilen.sahipEmail, uyeler: secilen.uyeler, olusturuldu: fs.serverTimestamp() });
+  }
+  atolyeId = secilen.id; localStorage.setItem("mdf-atolye", atolyeId);
+  const ref = fs.doc(db, "atolyeler", atolyeId);
+  abonelik.push(fs.onSnapshot(ref, (s) => { atolye = s.data() || null; if ($("dAyar").open) uyeleriCiz(); }, (e) => {
+    if (e.code === "permission-denied") { localStorage.removeItem("mdf-atolye"); atolyeId = ""; toast("Bu atölyeye erişimin kaldırıldı", 4000); kullaniciDegisti(kullanici); }
+  }));
+  let ilk = true;
+  abonelik.push(fs.onSnapshot(fs.collection(ref, "parcalar"), { includeMetadataChanges: true }, (snap) => {
+    parcalar = snap.docs.map((d) => d.data());
+    durumYaz(!snap.metadata.fromCache, snap.metadata.fromCache ? "Çevrimdışı" : "Eşitlendi");
+    if (ilk) { ilk = false; yereldenTasi(); }
+  }, (e) => durumYaz(false, "Hata: " + e.code)));
+}
+
+// Ortak kullanımdan önce bu telefona girilmiş parçaları atölyeye aktar (bir kez)
+async function yereldenTasi() {
+  if (localStorage.getItem("mdf-tasindi") === atolyeId) return;
+  try {
+    await dbAc(); const yerel = await tumu();
+    const var_ = new Set(parcalar.map((p) => p.id));
+    const yeni = yerel.filter((p) => !var_.has(p.id));
+    for (const p of yeni) await yaz(p);
+    localStorage.setItem("mdf-tasindi", atolyeId);
+    if (yeni.length) toast(`Bu telefondaki ${yeni.length} parça ortak stoğa aktarıldı`, 4000);
+  } catch (e) { console.error(e); }
+}
+
+function uyeleriCiz() {
+  const ul = $("uyeler"); if (!atolye) { ul.innerHTML = ""; return; }
+  $("aKim").textContent = kullanici ? "· " + kullanici.email : "";
+  ul.innerHTML = atolye.uyeler.map((m) => `<li><span>${esc(m)}${m === atolye.sahipEmail ? " (sahibi)" : ""}${m === kullanici?.email ? " · sen" : ""}</span>${m !== atolye.sahipEmail ? `<button data-cikar="${esc(m)}" aria-label="Çıkar">✕</button>` : ""}</li>`).join("");
+}
+$("uyeler").onclick = async (e) => {
+  const m = e.target.closest("[data-cikar]")?.dataset.cikar; if (!m) return;
+  if (!confirm(`${m} atölyeden çıkarılsın mı?`)) return;
+  try { await fb.fs.updateDoc(fb.fs.doc(fb.db, "atolyeler", atolyeId), { uyeler: fb.fs.arrayRemove(m) }); }
+  catch (err) { $("davetMsg").className = "err"; $("davetMsg").textContent = "Çıkarılamadı: " + err.code; }
+};
+$("davetForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const email = $("davetEmail").value.trim().toLowerCase(), msg = $("davetMsg");
+  msg.className = "err";
+  if (atolye?.uyeler.includes(email)) { msg.textContent = "Bu adres zaten ekli."; return; }
+  try {
+    await fb.fs.updateDoc(fb.fs.doc(fb.db, "atolyeler", atolyeId), { uyeler: fb.fs.arrayUnion(email) });
+    $("davetEmail").value = ""; msg.className = "err ok";
+    msg.textContent = `${email} eklendi. Şimdi "Uygulamayı paylaş" ile linki gönder; o adresle giriş yapsın.`;
+  } catch (err) { msg.textContent = "Eklenemedi: " + err.code; }
+};
+$("ayarBtn").addEventListener("click", () => { uyeleriCiz(); $("davetMsg").textContent = ""; });
+$("aCikis").onclick = async () => {
+  if (!confirm("Çıkış yapılsın mı?")) return;
+  $("dAyar").close(); localStorage.removeItem("mdf-atolye"); atolyeId = "";
+  await fb.A.signOut(fb.auth);
+};
+
+// Giriş ekranı
+let kayit = false;
+$("gMod").onclick = () => {
+  kayit = !kayit;
+  $("gGonder").textContent = kayit ? "Hesap oluştur" : "Giriş yap";
+  $("gMod").textContent = kayit ? "Hesabın var mı? Giriş yap" : "Hesabın yok mu? Hesap oluştur";
+  $("gSifre").autocomplete = kayit ? "new-password" : "current-password"; $("gHata").textContent = "";
+};
+$("googleBtn").onclick = async () => {
+  const { A, auth } = fb; $("gHata").textContent = "";
+  const p = new A.GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" });
+  try { await A.signInWithPopup(auth, p); }
+  catch (e) {
+    if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment"].includes(e.code)) return A.signInWithRedirect(auth, p);
+    $("gHata").className = "err"; $("gHata").textContent = authMesaj(e);
+  }
+};
+$("emailForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const { A, auth } = fb, email = $("gEmail").value.trim(), sifre = $("gSifre").value, b = $("gGonder");
+  $("gHata").className = "err"; $("gHata").textContent = ""; b.disabled = true;
+  try {
+    if (kayit) { const c = await A.createUserWithEmailAndPassword(auth, email, sifre); await A.sendEmailVerification(c.user); }
+    else await A.signInWithEmailAndPassword(auth, email, sifre);
+  } catch (err) { $("gHata").textContent = authMesaj(err); }
+  b.disabled = false;
+};
+$("gUnuttum").onclick = async () => {
+  const email = $("gEmail").value.trim(), out = $("gHata");
+  if (!email) { out.className = "err"; out.textContent = "Önce e-posta adresini yaz."; return; }
+  try { await fb.A.sendPasswordResetEmail(fb.auth, email); out.className = "err ok"; out.textContent = "Şifre yenileme linki e-postana gönderildi."; }
+  catch (err) { out.className = "err"; out.textContent = authMesaj(err); }
+};
+$("dogTamam").onclick = async () => {
+  const u = fb.auth.currentUser; if (!u) return;
+  await u.reload();
+  if (u.emailVerified) { await u.getIdToken(true); kullaniciDegisti(u); }
+  else $("dogHata").textContent = "Henüz doğrulanmamış. E-postadaki linke tıkla (gereksiz klasörüne de bak).";
+};
+$("dogTekrar").onclick = async () => {
+  try { await fb.A.sendEmailVerification(fb.auth.currentUser); $("dogHata").className = "err ok"; $("dogHata").textContent = "Link tekrar gönderildi."; }
+  catch (err) { $("dogHata").className = "err"; $("dogHata").textContent = authMesaj(err); }
+};
+$("dogCikis").onclick = () => fb.A.signOut(fb.auth);
+
+ciz();
+firebaseYukle().then((f) => {
+  fb = f;
+  fb.A.getRedirectResult(fb.auth).catch((e) => { $("gHata").textContent = authMesaj(e); });
+  let ilkGiris = true;
+  fb.A.onAuthStateChanged(fb.auth, async (u) => {
+    await kullaniciDegisti(u);
+    if (ilkGiris && u) { ilkGiris = false; (await paylasimiAl()) || taslakGeriYukle(); }
+  });
+}).catch((e) => { console.error(e); durumYaz(false, "İnternet yok: ilk açılış için internet gerekli"); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 </script>
 </body>
